@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" width="400" height="440" role="img" aria-label="Leader portrait placeholder">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2D2342" />
+      <stop offset="55%" stop-color="#1C1826" />
+      <stop offset="100%" stop-color="#17151C" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#D6A72C" stop-opacity="0.18" />
+      <stop offset="60%" stop-color="#B5122B" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#17151C" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="silhouetteGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E9E2F5" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#A394C2" stop-opacity="0.14" />
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="440" fill="url(#bgGrad)" />
+  <rect width="400" height="440" fill="url(#glow)" />
+
+  <!-- Subtle decorative ring -->
+  <circle cx="200" cy="175" r="105" fill="none" stroke="#D6A72C" stroke-opacity="0.18" stroke-width="1.5" />
+
+  <!-- Minimalist portrait silhouette -->
+  <circle cx="200" cy="148" r="52" fill="url(#silhouetteGrad)" />
+  <path
+    d="M104 342 C104 268, 146 226, 200 226 C254 226, 296 268, 296 342 L296 440 L104 440 Z"
+    fill="url(#silhouetteGrad)"
+  />
+</svg>

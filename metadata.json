@@ -1,0 +1,8 @@
+{
+  "name": "Remix Ablaze Victorious Generations",
+  "description": "A faith-based Christian ministry organization committed to worship, spiritual growth, mentorship, healing, evangelism, and transforming communities through the love of Christ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

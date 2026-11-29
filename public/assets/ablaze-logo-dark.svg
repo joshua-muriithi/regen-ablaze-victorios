@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 200" fill="none" width="100%" height="100%">
+  <!-- Transparent background: completely camouflaged into any background without any white or black box -->
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,800;1,900&amp;display=swap');
+      .ablaze-exact-title {
+        font-family: 'Playfair Display', 'Times New Roman', 'Georgia', serif;
+        font-style: italic;
+        font-weight: 900;
+        font-size: 56px;
+        letter-spacing: 1.5px;
+        fill: #E51A22;
+      }
+      .ablaze-exact-sub {
+        font-family: 'Times New Roman', 'Georgia', serif;
+        font-size: 21px;
+        font-style: normal;
+        font-weight: 400;
+        letter-spacing: 0.2px;
+        fill: #FFFFFF;
+      }
+    </style>
+  </defs>
+
+  <g id="exact-ablaze-brand" transform="translate(15, 15)">
+    <!-- 1. Red Italic ABLAZE Title -->
+    <text x="0" y="86" class="ablaze-exact-title">ABLAZE</text>
+
+    <!-- 2. voictoriuos generation Subtitle -->
+    <text x="3" y="118" class="ablaze-exact-sub">voictoriuos generation</text>
+
+    <!-- 3. Red Open Framing Bracket Underline -->
+    <path
+      d="M 0 130 L 0 138 L 222 138 L 222 130"
+      stroke="#E51A22"
+      stroke-width="3.2"
+      stroke-linecap="square"
+      stroke-linejoin="miter"
+      fill="none"
+    />
+
+    <!-- 4. Worshipper Silhouette (Solid Red #E51A22) -->
+    <path
+      d="M 226 138
+         L 226 132
+         C 227 122 229 112 232 102
+         /* Left arm rising straight up */
+         C 232 94 233 84 235 74
+         /* 5 Fingers of open hand reaching up to the flame */
+         C 234 69 232 65 232 61
+         C 233 58 235 58 236 61
+         C 237 56 239 55 241 59
+         C 242 55 244 55 245 59
+         C 246 56 248 56 249 60
+         C 249 64 246 72 244 79
+         /* Neck and Head tilted in adoration */
+         L 248 82
+         C 252 80 256 79 261 80
+         C 267 82 271 88 272 94
+         C 272 98 269 102 266 104
+         /* Right arm / torso / kneeling back */
+         C 273 108 275 116 274 126
+         C 273 131 272 136 270 138 Z"
+      fill="#E51A22"
+    />
+
+    <!-- 5. Sweeping Fire Wings / Feathers (Solid Red #E51A22) -->
+    <path
+      d="M 202 84
+         /* Left wing tip pointing down-left above worshipper's hand */
+         C 218 78 238 64 256 52
+         /* Top Feather crest */
+         C 272 40 294 24 322 12
+         C 308 26 296 40 288 52
+         /* Second Feather plume */
+         C 304 38 324 30 344 24
+         C 328 40 314 54 304 68
+         /* Third Feather plume */
+         C 324 58 346 50 366 44
+         C 348 64 330 82 316 98
+         /* Fourth Feather plume */
+         C 336 90 356 84 374 80
+         C 354 100 336 118 318 134
+         /* Inner hollow curve arching back over the worshipper */
+         C 324 122 324 106 312 90
+         C 300 74 278 72 256 74
+         C 234 76 216 82 202 84 Z"
+      fill="#E51A22"
+    />
+  </g>
+</svg>
