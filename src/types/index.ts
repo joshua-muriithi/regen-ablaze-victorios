@@ -80,7 +80,7 @@ export interface MediaItem {
 export interface GalleryPhoto {
   id: string;
   title: string;
-  category: 'worship' | 'missions' | 'youth' | 'charity' | 'street' | 'beyond-wedding' | 'thanksgiving';
+  category: 'worship' | 'fellowship' | 'mission' | 'family';
   imageUrl: string;
   date: string;
   caption: string;

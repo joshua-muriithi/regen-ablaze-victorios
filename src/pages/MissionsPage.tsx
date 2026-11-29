@@ -20,7 +20,7 @@ interface MissionsPageProps {
 }
 
 export const MissionsPage: React.FC<MissionsPageProps> = ({ onNavigate, onOpenGiving }) => {
-  const missionPhotos = GALLERY_PHOTOS.filter((p) => ['missions', 'youth', 'charity', 'street'].includes(p.category));
+  const missionPhotos = GALLERY_PHOTOS.filter((p) => p.category === 'mission');
 
   return (
     <div id="missions-page-root" className="min-h-screen bg-[#F7F5FA]">

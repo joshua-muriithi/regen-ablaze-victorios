@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { 
   Play, 
   Volume2, 
@@ -23,46 +24,70 @@ import { MEDIA_DATA, GALLERY_PHOTOS, YOUTUBE_CHANNEL_URL } from '../data/mockDat
 interface GalleryGroupConfig {
   id: GalleryPhoto['category'];
   label: string;
-  subtitle: string;
 }
 
 const GALLERY_GROUPS: GalleryGroupConfig[] = [
-  {
-    id: 'worship',
-    label: 'Worship & Fellowship',
-    subtitle: 'Monthly Worship Experiences, Word teachings, sanctuary praise, and altar prayer.',
-  },
-  {
-    id: 'missions',
-    label: 'Missions & Crusades',
-    subtitle: 'Open-air evangelistic crusades, community outreaches, mission fleet, and sound logistics.',
-  },
-  {
-    id: 'thanksgiving',
-    label: 'Annual Thanksgiving',
-    subtitle: 'Celebrations of gratitude, leadership portraits, and fellowship banquets.',
-  },
-  {
-    id: 'beyond-wedding',
-    label: 'Beyond the Wedding Day',
-    subtitle: 'Marriage, family, and relationship mentorship panels, prayer circles, and seminars.',
-  },
-  {
-    id: 'youth',
-    label: 'Youth Outreach',
-    subtitle: 'Outdoor discipleship, campus fellowship circles, and mentoring young believers.',
-  },
-  {
-    id: 'street',
-    label: 'Street Worship',
-    subtitle: 'Carrying praise, intercession, and the hope of Christ into city streets and plazas.',
-  },
-  {
-    id: 'charity',
-    label: 'Charity & Children',
-    subtitle: 'Partnering with children’s homes through supplies, fellowship, and compassionate care.',
-  },
+  { id: 'worship', label: 'Monthly Worship Experiences' },
+  { id: 'fellowship', label: 'Wednesday Fellowships' },
+  { id: 'mission', label: 'Missions & Outreaches' },
+  { id: 'family', label: 'Beyond the Wedding Day' },
 ];
+
+const AlbumFadingSlideshow: React.FC<{
+  photos: GalleryPhoto[];
+  onSelectPhoto: (photo: GalleryPhoto) => void;
+}> = ({ photos, onSelectPhoto }) => {
+  const [slideOffset, setSlideOffset] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    if (photos.length <= 3 || isPaused) return;
+    const timer = window.setInterval(() => {
+      setSlideOffset((prev) => (prev + 3) % photos.length);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [photos.length, isPaused]);
+
+  const visibleCount = Math.min(3, photos.length);
+  const visiblePhotos = Array.from({ length: visibleCount }, (_, slot) => {
+    return photos[(slideOffset + slot) % photos.length];
+  });
+
+  return (
+    <div
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+    >
+      {visiblePhotos.map((photo, slot) => (
+        <div
+          key={slot}
+          onClick={() => onSelectPhoto(photo)}
+          className="group relative rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer bg-black h-64 sm:h-72"
+        >
+          <AnimatePresence mode="sync">
+            <motion.div
+              key={photo.id}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.85, ease: 'easeInOut' }}
+              className="absolute inset-0"
+            >
+              <img
+                src={photo.imageUrl}
+                alt={photo.title}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+              />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 interface MediaPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -81,18 +106,6 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
   const [currentAudio, setCurrentAudio] = useState<MediaItem | null>(null);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
-  const albumStripRefs = useRef<Record<string, HTMLDivElement | null>>({});
-
-  const scrollAlbum = (groupId: string, direction: 'left' | 'right') => {
-    const container = albumStripRefs.current[groupId];
-    if (!container) return;
-    const distance = Math.max(container.clientWidth * 0.8, 320);
-    container.scrollBy({
-      left: direction === 'left' ? -distance : distance,
-      behavior: 'smooth',
-    });
-  };
-
   const videoItems = MEDIA_DATA.filter((m) => {
     const matchesType = m.type === 'video';
     const matchesCategory = videoCategoryFilter === 'all' || m.category === videoCategoryFilter;
@@ -104,10 +117,6 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
   const galleryItems = GALLERY_PHOTOS.filter((p) => {
     return galleryCategoryFilter === 'all' || p.category === galleryCategoryFilter;
   });
-
-  const activeLightboxIndex = selectedPhoto
-    ? galleryItems.findIndex((p) => p.id === selectedPhoto.id)
-    : -1;
 
   const stepLightbox = (delta: number) => {
     if (!selectedPhoto || galleryItems.length === 0) return;
@@ -424,6 +433,7 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
           {activeMediaTab === 'gallery' && (
             <div className="space-y-10">
               {/* Category Filter Chips with Photo Counts */}
+              {/* Category Filter Chips */}
               <div className="flex flex-wrap items-center gap-2 justify-center">
                 <button
                   onClick={() => setGalleryCategoryFilter('all')}
@@ -433,11 +443,11 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
                       : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
                   }`}
                 >
-                  All Albums ({GALLERY_PHOTOS.length})
+                  All Albums
                 </button>
                 {GALLERY_GROUPS.map((group) => {
-                  const count = GALLERY_PHOTOS.filter((p) => p.category === group.id).length;
-                  if (count === 0) return null;
+                  const hasPhotos = GALLERY_PHOTOS.some((p) => p.category === group.id);
+                  if (!hasPhotos) return null;
                   return (
                     <button
                       key={group.id}
@@ -448,7 +458,7 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
                           : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
                       }`}
                     >
-                      {group.label} ({count})
+                      {group.label}
                     </button>
                   );
                 })}
@@ -468,87 +478,26 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
                         className="rounded-3xl bg-white border border-gray-200/80 shadow-sm p-5 sm:p-7"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-                          <div>
-                            <div className="flex items-center gap-2.5">
-                              <h3 className="text-xl sm:text-2xl font-extrabold font-['Cinzel'] text-[#17151C] uppercase">
-                                {group.label}
-                              </h3>
-                              <span className="px-2.5 py-0.5 rounded-full bg-red-50 text-[#B5122B] text-[11px] font-bold uppercase tracking-wider">
-                                {groupPhotos.length} Photos
-                              </span>
-                            </div>
-                            <p className="text-xs text-gray-500 mt-1">
-                              {group.subtitle}
-                            </p>
-                          </div>
+                          <h3 className="text-xl sm:text-2xl font-extrabold font-['Cinzel'] text-[#17151C] uppercase">
+                            {group.label}
+                          </h3>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => scrollAlbum(group.id, 'left')}
-                              className="p-2 rounded-xl bg-[#F7F5FA] hover:bg-gray-200 text-[#17151C] border border-gray-200 transition-colors"
-                              aria-label={`Scroll ${group.label} left`}
-                            >
-                              <ChevronLeft size={18} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => scrollAlbum(group.id, 'right')}
-                              className="p-2 rounded-xl bg-[#F7F5FA] hover:bg-gray-200 text-[#17151C] border border-gray-200 transition-colors"
-                              aria-label={`Scroll ${group.label} right`}
-                            >
-                              <ChevronRight size={18} />
-                            </button>
                             <button
                               type="button"
                               onClick={() => setGalleryCategoryFilter(group.id)}
                               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#17151C] hover:bg-[#B5122B] text-[#FBD560] hover:text-white text-xs font-bold uppercase tracking-wider transition-colors"
                             >
                               <Grid size={14} />
-                              <span>View All {groupPhotos.length}</span>
+                              <span>View All</span>
                             </button>
                           </div>
                         </div>
 
-                        <div
-                          ref={(el) => {
-                            albumStripRefs.current[group.id] = el;
-                          }}
-                          className="flex gap-4 overflow-x-auto pb-3 scroll-smooth snap-x snap-mandatory"
-                        >
-                          {groupPhotos.map((photo, idx) => (
-                            <div
-                              key={photo.id}
-                              onClick={() => setSelectedPhoto(photo)}
-                              className="group relative rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all cursor-pointer bg-black shrink-0 w-72 sm:w-80 h-64 snap-start"
-                            >
-                              <img
-                                src={photo.imageUrl}
-                                alt={photo.title}
-                                loading="lazy"
-                                decoding="async"
-                                className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 opacity-95 group-hover:opacity-100"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
-
-                              <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white/90 text-[10px] font-mono">
-                                {idx + 1} / {groupPhotos.length}
-                              </div>
-
-                              <div className="absolute bottom-3.5 left-4 right-4 text-white">
-                                <span className="text-[10px] text-[#FBD560] font-mono block mb-0.5">
-                                  {photo.date}
-                                </span>
-                                <h4 className="text-sm font-bold font-['Cinzel'] leading-snug line-clamp-1">
-                                  {photo.title}
-                                </h4>
-                                <p className="text-[11px] text-gray-300 line-clamp-1 mt-0.5 font-normal">
-                                  {photo.caption}
-                                </p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
+                        <AlbumFadingSlideshow
+                          photos={groupPhotos}
+                          onSelectPhoto={setSelectedPhoto}
+                        />
                       </div>
                     );
                   })}
@@ -560,19 +509,9 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
                     const activeGroup = GALLERY_GROUPS.find((g) => g.id === galleryCategoryFilter);
                     return (
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-gray-200/80 shadow-sm">
-                        <div>
-                          <div className="flex items-center gap-2.5">
-                            <h3 className="text-xl sm:text-2xl font-extrabold font-['Cinzel'] text-[#17151C] uppercase">
-                              {activeGroup?.label || galleryCategoryFilter}
-                            </h3>
-                            <span className="px-2.5 py-0.5 rounded-full bg-red-50 text-[#B5122B] text-[11px] font-bold uppercase tracking-wider">
-                              {galleryItems.length} Photos
-                            </span>
-                          </div>
-                          {activeGroup && (
-                            <p className="text-xs text-gray-500 mt-1">{activeGroup.subtitle}</p>
-                          )}
-                        </div>
+                        <h3 className="text-xl sm:text-2xl font-extrabold font-['Cinzel'] text-[#17151C] uppercase">
+                          {activeGroup?.label || galleryCategoryFilter}
+                        </h3>
                         <button
                           type="button"
                           onClick={() => setGalleryCategoryFilter('all')}
@@ -586,7 +525,7 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
                   })()}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                    {galleryItems.map((photo, idx) => (
+                    {galleryItems.map((photo) => (
                       <div
                         key={photo.id}
                         onClick={() => setSelectedPhoto(photo)}
@@ -597,28 +536,8 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
                           alt={photo.title}
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 opacity-95 group-hover:opacity-100"
+                          className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
-
-                        <div className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider">
-                          {photo.category}
-                        </div>
-                        <div className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-black/60 text-white/90 text-[10px] font-mono">
-                          #{idx + 1}
-                        </div>
-
-                        <div className="absolute bottom-4 left-4 right-4 text-white">
-                          <span className="text-[10px] text-[#FBD560] font-mono block mb-0.5">
-                            {photo.date}
-                          </span>
-                          <h4 className="text-sm font-bold font-['Cinzel'] leading-snug line-clamp-1">
-                            {photo.title}
-                          </h4>
-                          <p className="text-[11px] text-gray-300 line-clamp-2 mt-0.5 font-normal">
-                            {photo.caption}
-                          </p>
-                        </div>
                       </div>
                     ))}
                   </div>
@@ -746,14 +665,7 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
             </div>
 
             <div className="p-6 text-white bg-[#17151C] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="text-xs text-[#FBD560] font-mono uppercase">
-                  {selectedPhoto.date} • {selectedPhoto.category}
-                  {activeLightboxIndex >= 0 ? ` • ${activeLightboxIndex + 1} of ${galleryItems.length}` : ''}
-                </span>
-                <h3 className="text-xl font-bold font-['Cinzel'] mt-1">{selectedPhoto.title}</h3>
-                <p className="text-xs text-gray-300 mt-2">{selectedPhoto.caption}</p>
-              </div>
+              <h3 className="text-xl font-bold font-['Cinzel']">{selectedPhoto.title}</h3>
               <a
                 href={selectedPhoto.imageUrl}
                 download
