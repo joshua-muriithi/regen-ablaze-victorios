@@ -120,7 +120,7 @@ export const LeadershipPage: React.FC<LeadershipPageProps> = ({ onNavigate }) =>
                 Departmental Heads
               </h2>
               <p className="text-sm text-gray-600 leading-relaxed">
-                Dedicated department leaders stewarding ministry protocols, administration, worship music, and mission coordination.
+                Dedicated department leaders stewarding ministry protocols, administration, worship music, missions, and counseling &amp; welfare.
               </p>
             </div>
 
@@ -132,12 +132,14 @@ export const LeadershipPage: React.FC<LeadershipPageProps> = ({ onNavigate }) =>
                 >
                   <div>
                     {/* Photo Container */}
-                    <div className="relative h-72 sm:h-80 overflow-hidden bg-gray-100">
-                      <img
-                        src={leader.photoUrl}
-                        alt={leader.name}
-                        className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500"
-                      />
+                    <div className="relative h-72 sm:h-80 overflow-hidden bg-gradient-to-br from-[#241E30] via-[#1C1826] to-[#17151C]">
+                      {leader.photoUrl ? (
+                        <img
+                          src={leader.photoUrl}
+                          alt={leader.name}
+                          className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500"
+                        />
+                      ) : null}
                       <div className="absolute inset-0 bg-gradient-to-t from-[#17151C]/80 via-transparent to-transparent" />
 
                       <div className="absolute bottom-4 left-4 right-4 text-white">

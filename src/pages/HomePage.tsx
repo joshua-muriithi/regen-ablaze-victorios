@@ -301,10 +301,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                   alt="Ablaze Christian Fellowship & Mentorship in Kenya"
                   intervalMs={4000}
                   className="w-full h-[440px]"
-                  imgClassName="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700"
+                  imgClassName="w-full h-full object-cover object-center"
+                  hoverZoomClassName="hover:scale-105 transition-transform duration-700 ease-out"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#17151C]/70 via-transparent to-transparent pointer-events-none" />
-                <div className="absolute bottom-6 left-6 right-6 p-4 rounded-2xl bg-white/95 backdrop-blur-md shadow-lg border border-gray-100 flex items-center gap-4">
+                <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#17151C]/70 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute bottom-6 left-6 right-6 z-20 p-4 rounded-2xl bg-white/95 backdrop-blur-md shadow-lg border border-gray-100 flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-[#B5122B] text-white flex items-center justify-center shrink-0">
                     <Flame size={24} />
                   </div>
@@ -588,9 +589,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                     alt={prog.title}
                     intervalMs={4000}
                     className="w-full sm:w-44 h-44 rounded-2xl shrink-0"
-                    imgClassName={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${
+                    imgClassName={`w-full h-full object-cover ${
                       prog.category === 'family' ? 'object-top' : 'object-center'
                     }`}
+                    hoverZoomClassName="group-hover:scale-105 transition-transform duration-500 ease-out"
                   />
 
                   <div className="flex-1 space-y-3">

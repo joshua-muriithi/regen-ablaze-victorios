@@ -53,7 +53,7 @@ export const DEPARTMENT_LEADERS_DATA: Leader[] = [
     id: 'dept-leader-1',
     name: 'Carolyne Wanjiku Njunge',
     position: 'Head of Protocols',
-    photoUrl: '/assets/department_leaders/carolyne_wanjiku_njunge.jpeg',
+    photoUrl: '',
   },
   {
     id: 'dept-leader-2',
@@ -72,6 +72,12 @@ export const DEPARTMENT_LEADERS_DATA: Leader[] = [
     name: 'Peter Wanjala',
     position: 'Mission Coordinator',
     photoUrl: '/assets/department_leaders/peter_wanjala.jpeg',
+  },
+  {
+    id: 'dept-leader-5',
+    name: 'Linah Ngenye',
+    position: 'Head of Counseling & Welfare Department',
+    photoUrl: '/assets/department_leaders/Linah_Ngenye.jpeg',
   },
 ];
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 
 const HERO_SLIDESHOW_IMAGES = [
   {
@@ -36,38 +37,67 @@ export const HeroBackgroundSlideshow: React.FC<HeroBackgroundSlideshowProps> = (
   intervalMs = 3500,
   zoom = false,
 }) => {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    HERO_SLIDESHOW_IMAGES.forEach((photo) => {
+      const preloader = new window.Image();
+      preloader.src = photo.src;
+    });
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % HERO_SLIDESHOW_IMAGES.length);
+      if (document.hidden) return;
+      setStep((prev) => prev + 1);
     }, intervalMs);
 
     return () => window.clearInterval(timer);
   }, [intervalMs]);
 
+  const activeIndex = step % HERO_SLIDESHOW_IMAGES.length;
+  const activePhoto = HERO_SLIDESHOW_IMAGES[activeIndex];
+  const fadeDurationSec = 1.1;
+
   return (
-    <div className="absolute inset-0 z-0 overflow-hidden">
-      {HERO_SLIDESHOW_IMAGES.map((photo, index) => {
-        const isActive = index === activeIndex;
-        return (
-          <img
-            key={photo.src}
-            src={photo.src}
-            alt={photo.alt}
-            loading={index === 0 ? 'eager' : 'lazy'}
-            decoding="async"
-            aria-hidden={!isActive}
-            className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000 ease-in-out ${
-              zoom ? 'transform scale-105' : ''
-            } ${isActive ? 'opacity-100' : 'opacity-0'}`}
-          />
-        );
-      })}
+    <div className="absolute inset-0 z-0 overflow-hidden bg-[#17151C]">
+      <AnimatePresence initial={false} mode="sync">
+        <motion.img
+          key={`${activePhoto.src}-${step}`}
+          src={activePhoto.src}
+          alt={activePhoto.alt}
+          loading="eager"
+          decoding="async"
+          initial={{
+            opacity: 0,
+            scale: zoom ? 1.07 : 1.02,
+            zIndex: 2,
+          }}
+          animate={{
+            opacity: 1,
+            scale: zoom ? 1.02 : 1,
+            zIndex: 2,
+          }}
+          exit={{
+            opacity: 0,
+            zIndex: 1,
+            transition: {
+              opacity: { duration: 0.3, delay: fadeDurationSec },
+              zIndex: { duration: 0 },
+            },
+          }}
+          transition={{
+            opacity: { duration: fadeDurationSec, ease: [0.4, 0, 0.2, 1] },
+            scale: { duration: Math.max(intervalMs / 1000, 3.2), ease: 'easeOut' },
+          }}
+          className="absolute inset-0 w-full h-full object-cover object-center will-change-[opacity,transform]"
+        />
+      </AnimatePresence>
 
       {/* Dark Translucent Multi-Layer Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#17151C] via-[#17151C]/85 to-[#17151C]/70 pointer-events-none" />
-      <div className="absolute inset-0 bg-radial-gradient from-transparent via-[#4B3B72]/30 to-[#B5122B]/20 pointer-events-none" />
+      <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#17151C] via-[#17151C]/85 to-[#17151C]/70 pointer-events-none" />
+      <div className="absolute inset-0 z-10 bg-radial-gradient from-transparent via-[#4B3B72]/30 to-[#B5122B]/20 pointer-events-none" />
     </div>
   );
 };
+
