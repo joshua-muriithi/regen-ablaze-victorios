@@ -53,25 +53,25 @@ export const DEPARTMENT_LEADERS_DATA: Leader[] = [
     id: 'dept-leader-1',
     name: 'Carolyne Wanjiku Njunge',
     position: 'Head of Protocols',
-    photoUrl: '/assets/leader-placeholder.svg',
+    photoUrl: '/assets/department_leaders/carolyne_wanjiku_njunge.jpeg',
   },
   {
     id: 'dept-leader-2',
     name: 'Florence Nyambura',
     position: 'Head of Administration',
-    photoUrl: '/assets/leader-placeholder.svg',
+    photoUrl: '/assets/department_leaders/florence_nyambura.jpeg',
   },
   {
     id: 'dept-leader-3',
     name: 'Ann Chep',
     position: 'Music Department',
-    photoUrl: '/assets/leader-placeholder.svg',
+    photoUrl: '/assets/department_leaders/ann_chep.jpeg',
   },
   {
     id: 'dept-leader-4',
     name: 'Peter Wanjala',
     position: 'Mission Coordinator',
-    photoUrl: '/assets/leader-placeholder.svg',
+    photoUrl: '/assets/department_leaders/peter_wanjala.jpeg',
   },
 ];
 

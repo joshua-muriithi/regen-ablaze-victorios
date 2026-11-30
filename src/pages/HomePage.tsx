@@ -28,12 +28,14 @@ import {
   EVENTS_DATA, 
   PROGRAMS_DATA, 
   MEDIA_DATA, 
+  GALLERY_PHOTOS,
   GIVING_CHANNELS,
   YOUTUBE_CHANNEL_URL
 } from '../data/mockData';
 import { fetchLiveEvents, subscribeToLiveEvents } from '../lib/supabase/database';
 import { AblazeFlameIcon } from '../components/brand/Logo';
 import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
+import { PhotoFadeSlideshow } from '../components/common/PhotoFadeSlideshow';
 
 interface HomePageProps {
   onNavigate: (page: PageRoute) => void;
@@ -66,6 +68,15 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const upcomingEvents = events.filter((e) => e.isUpcoming).slice(0, 3);
   const featuredMedia = MEDIA_DATA.slice(0, 3);
+
+  const healingHavenPhotos = Array.from(
+    new Set([
+      '/assets/indoor_photos/WhatsApp Image 2026-09-02 at 12.06.48.jpeg',
+      ...GALLERY_PHOTOS.filter((p) => p.category === 'fellowship' || p.category === 'worship')
+        .slice(0, 6)
+        .map((p) => p.imageUrl),
+    ])
+  );
 
   return (
     <div id="homepage-root" className="min-h-screen">
@@ -285,12 +296,14 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* Left Image with Layered Brand Border */}
             <div className="lg:col-span-6 relative">
               <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
-                <img
-                  src="/assets/indoor_photos/WhatsApp Image 2026-09-02 at 12.06.48.jpeg"
+                <PhotoFadeSlideshow
+                  images={healingHavenPhotos}
                   alt="Ablaze Christian Fellowship & Mentorship in Kenya"
-                  className="w-full h-[440px] object-cover object-center hover:scale-105 transition-transform duration-700"
+                  intervalMs={4000}
+                  className="w-full h-[440px]"
+                  imgClassName="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#17151C]/70 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#17151C]/70 via-transparent to-transparent pointer-events-none" />
                 <div className="absolute bottom-6 left-6 right-6 p-4 rounded-2xl bg-white/95 backdrop-blur-md shadow-lg border border-gray-100 flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-[#B5122B] text-white flex items-center justify-center shrink-0">
                     <Flame size={24} />
@@ -346,7 +359,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   onClick={() => onNavigate('about')}
                   className="px-7 py-3.5 rounded-xl bg-[#4B3B72] hover:bg-[#3c2f5d] text-white font-bold text-xs uppercase tracking-wider font-['Outfit'] shadow-md transition-all flex items-center gap-2"
                 >
-                  <span>Learn More</span>
+                  <span>More</span>
                   <ArrowRight size={16} />
                 </button>
 
@@ -555,44 +568,57 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {PROGRAMS_DATA.map((prog) => (
-              <div
-                key={prog.id}
-                className="p-6 sm:p-8 rounded-3xl bg-[#F7F5FA] border border-gray-100 hover:border-purple-200 transition-all flex flex-col sm:flex-row gap-6 items-center group shadow-sm hover:shadow-xl"
-              >
-                <div className="w-full sm:w-44 h-44 rounded-2xl overflow-hidden shrink-0">
-                  <img
-                    src={prog.imageUrl}
+            {PROGRAMS_DATA.map((prog) => {
+              const progPhotos = Array.from(
+                new Set([
+                  prog.imageUrl,
+                  ...GALLERY_PHOTOS.filter((p) => p.category === prog.category)
+                    .slice(0, 6)
+                    .map((p) => p.imageUrl),
+                ])
+              );
+
+              return (
+                <div
+                  key={prog.id}
+                  className="p-6 sm:p-8 rounded-3xl bg-[#F7F5FA] border border-gray-100 hover:border-purple-200 transition-all flex flex-col sm:flex-row gap-6 items-center group shadow-sm hover:shadow-xl"
+                >
+                  <PhotoFadeSlideshow
+                    images={progPhotos}
                     alt={prog.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    intervalMs={4000}
+                    className="w-full sm:w-44 h-44 rounded-2xl shrink-0"
+                    imgClassName={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${
+                      prog.category === 'family' ? 'object-top' : 'object-center'
+                    }`}
                   />
-                </div>
 
-                <div className="flex-1 space-y-3">
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#B5122B] bg-red-50 px-2.5 py-0.5 rounded-full inline-block">
-                    {prog.schedule}
-                  </span>
+                  <div className="flex-1 space-y-3">
+                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#B5122B] bg-red-50 px-2.5 py-0.5 rounded-full inline-block">
+                      {prog.schedule}
+                    </span>
 
-                  <h3 className="text-xl font-bold font-['Cinzel'] text-[#17151C] group-hover:text-[#B5122B] transition-colors">
-                    {prog.title}
-                  </h3>
+                    <h3 className="text-xl font-bold font-['Cinzel'] text-[#17151C] group-hover:text-[#B5122B] transition-colors">
+                      {prog.title}
+                    </h3>
 
-                  <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">
-                    {prog.shortDescription}
-                  </p>
+                    <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">
+                      {prog.shortDescription}
+                    </p>
 
-                  <div className="pt-2">
-                    <button
-                      onClick={() => onNavigate('programs')}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#4B3B72] group-hover:text-[#B5122B] transition-colors"
-                    >
-                      <span>Explore Program</span>
-                      <ArrowRight size={14} />
-                    </button>
+                    <div className="pt-2">
+                      <button
+                        onClick={() => onNavigate('programs')}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#4B3B72] group-hover:text-[#B5122B] transition-colors"
+                      >
+                        <span>Explore</span>
+                        <ArrowRight size={14} />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -708,94 +734,6 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* =========================================================================
-          8. BEYOND THE WEDDING DAY (BRANDED PLATFORM HIGHLIGHT)
-          ========================================================================= */}
-      <section id="beyond-the-wedding-preview" className="py-20 bg-gradient-to-br from-purple-50 via-white to-red-50 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="p-8 sm:p-12 rounded-3xl bg-white border-2 border-purple-200/70 shadow-2xl shadow-purple-900/10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#4B3B72] text-white text-[11px] font-extrabold uppercase tracking-widest">
-                <Sparkles size={13} className="text-[#FBD560]" />
-                <span>Specialized Family Ministry</span>
-              </div>
-
-              <h2 className="text-3xl sm:text-4xl font-extrabold font-['Cinzel'] text-[#17151C] uppercase leading-tight">
-                Beyond the Wedding Day
-              </h2>
-
-              <p className="text-sm font-bold text-[#4B3B72] tracking-wider uppercase font-['Outfit']">
-                Building Healthy Relationships, Homes & Families
-              </p>
-
-              <p className="text-sm text-gray-600 leading-relaxed font-normal">
-                "Beyond the Wedding Day is a platform dedicated to relationships, marriage and family. We create conversations around marriage and family challenges and explore practical ways to overcome them."
-              </p>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
-                {[
-                  'Marriage Seminars',
-                  'Premarital Guidance',
-                  'Relationship Articles',
-                  'Intimacy Masterclasses',
-                  'Parenting Circles',
-                  'Counseling Support'
-                ].map((item, idx) => (
-                  <div key={idx} className="p-2.5 rounded-xl bg-[#F7F5FA] border border-purple-100 text-xs font-semibold text-[#4B3B72] flex items-center gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#B5122B]" />
-                    <span>{item}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="pt-4 flex items-center gap-4">
-                <button
-                  id="beyond-wedding-cta-btn"
-                  onClick={() => onNavigate('beyond-wedding')}
-                  className="px-7 py-3.5 rounded-xl bg-[#B5122B] hover:bg-[#D71935] text-white font-bold text-xs uppercase tracking-wider font-['Outfit'] shadow-md transition-all flex items-center gap-2"
-                >
-                  <span>Explore Platform & Articles</span>
-                  <ArrowRight size={15} />
-                </button>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5 relative">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl overflow-hidden shadow-lg border-2 border-white h-40 sm:h-44">
-                  <img
-                    src="/assets/beyond_wedding/WhatsApp_Image_2026-11-21_at_08.30.48__2__bfda3436.jpeg"
-                    alt="Beyond the Wedding Day Panel Discussion & Relationship Mentorship"
-                    className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500"
-                  />
-                </div>
-                <div className="rounded-2xl overflow-hidden shadow-lg border-2 border-white h-40 sm:h-44">
-                  <img
-                    src="/assets/beyond_wedding/WhatsApp_Image_2026-11-21_at_08.30.48_fd7f0626.jpeg"
-                    alt="Beyond the Wedding Day Seminar Fellowship Lounge"
-                    className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500"
-                  />
-                </div>
-                <div className="rounded-2xl overflow-hidden shadow-lg border-2 border-white h-40 sm:h-44">
-                  <img
-                    src="/assets/beyond_wedding/WhatsApp_Image_2026-11-21_at_08.30.47__1__a85f79c7.jpeg"
-                    alt="Women and Family Counsel Forum"
-                    className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500"
-                  />
-                </div>
-                <div className="rounded-2xl overflow-hidden shadow-lg border-2 border-white h-40 sm:h-44">
-                  <img
-                    src="/assets/beyond_wedding/WhatsApp_Image_2026-11-21_at_08.30.47__2__ed793fe4.jpeg"
-                    alt="Circle of Unity and Family Prayer"
-                    className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
           9. LATEST MEDIA & SERMONS
           ========================================================================= */}
       <section id="media-preview-section" className="py-20 bg-white">
@@ -825,7 +763,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={() => onNavigate('media')}
                 className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4B3B72] hover:text-[#B5122B] transition-colors"
               >
-                <span>Explore All Videos & Podcasts</span>
+                <span>Explore</span>
                 <ArrowRight size={16} />
               </button>
             </div>
