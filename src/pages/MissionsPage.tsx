@@ -12,8 +12,44 @@ import {
   Smartphone 
 } from 'lucide-react';
 import { PageRoute } from '../types';
-import { GALLERY_PHOTOS } from '../data/mockData';
 import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
+import { PhotoFadeSlideshow } from '../components/common/PhotoFadeSlideshow';
+
+const CRUSADE_SLIDESHOW_PHOTOS = [
+  '/assets/crusade_missions/WhatsApp Image 2026-09-01 at 11.04.24 (2).jpeg',
+  '/assets/crusade_missions/WhatsApp Image 2026-09-01 at 11.04.24 (3).jpeg',
+  '/assets/crusade_missions/WhatsApp Image 2026-09-01 at 11.04.24 (4).jpeg',
+  '/assets/crusade_missions/WhatsApp Image 2026-09-01 at 11.04.24 (7).jpeg',
+  '/assets/crusade_missions/WhatsApp Image 2026-09-01 at 11.04.08.jpeg',
+  '/assets/crusade_missions/IMG-20261019-WA0056_03ff12be.jpg',
+];
+
+const YOUTH_OUTREACH_SLIDESHOW_PHOTOS = [
+  '/assets/youth_outreach/IMG-20261019-WA0082_b42225e7.jpg',
+  '/assets/youth_outreach/IMG-20261019-WA0064_1ae3636c.jpg',
+  '/assets/youth_outreach/IMG-20261019-WA0074_9fdfa8fc.jpg',
+  '/assets/youth_outreach/IMG-20261019-WA0054_bbbd6caf.jpg',
+  '/assets/youth_outreach/IMG-20261019-WA0055_baaab208.jpg',
+  '/assets/youth_outreach/IMG-20261019-WA0070_b5814b3a.jpg',
+];
+
+const STREET_WORSHIP_SLIDESHOW_PHOTOS = [
+  '/assets/street_worship/IMG-20261019-WA0071_7f209309.jpg',
+  '/assets/street_worship/IMG-20261019-WA0067_6cb6c3dd.jpg',
+  '/assets/street_worship/IMG-20261019-WA0069_755e236e.jpg',
+  '/assets/street_worship/IMG-20261019-WA0073_66145e28.jpg',
+  '/assets/street_worship/IMG-20261019-WA0075_ff7a9da2.jpg',
+  '/assets/street_worship/IMG-20261019-WA0079_35b29721.jpg',
+];
+
+const CHARITY_SLIDESHOW_PHOTOS = [
+  '/assets/childrens home visit/IMG-20261019-WA0046_0e29414b.jpg',
+  '/assets/childrens home visit/IMG-20261019-WA0038_c7f0027f.jpg',
+  '/assets/childrens home visit/IMG-20261019-WA0040_295d8bfa.jpg',
+  '/assets/childrens home visit/IMG-20261019-WA0043_31b80a05.jpg',
+  '/assets/childrens home visit/IMG-20261019-WA0045_e7e99a2a.jpg',
+  '/assets/childrens home visit/IMG-20261019-WA0048_1467818b.jpg',
+];
 
 interface MissionsPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -21,7 +57,6 @@ interface MissionsPageProps {
 }
 
 export const MissionsPage: React.FC<MissionsPageProps> = ({ onNavigate, onOpenGiving }) => {
-  const missionPhotos = GALLERY_PHOTOS.filter((p) => p.category === 'mission');
 
   return (
     <div id="missions-page-root" className="min-h-screen bg-[#F7F5FA]">
@@ -76,11 +111,14 @@ export const MissionsPage: React.FC<MissionsPageProps> = ({ onNavigate, onOpenGi
               </div>
             </div>
             <div className="lg:col-span-6">
-              <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white">
-                <img
-                  src="/assets/crusade_missions/WhatsApp Image 2026-09-01 at 11.04.24 (2).jpeg"
+              <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white group">
+                <PhotoFadeSlideshow
+                  images={CRUSADE_SLIDESHOW_PHOTOS}
                   alt="Ablaze Crusades"
-                  className="w-full h-80 object-cover"
+                  intervalMs={5000}
+                  className="w-full h-80"
+                  imgClassName="w-full h-full object-cover object-center"
+                  hoverZoomClassName="group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
               </div>
             </div>
@@ -89,11 +127,14 @@ export const MissionsPage: React.FC<MissionsPageProps> = ({ onNavigate, onOpenGi
           {/* Pillar 2: YOUTH OUTREACH */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-6 order-2 lg:order-1">
-              <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white">
-                <img
-                  src="/assets/youth_outreach/IMG-20261019-WA0082_b42225e7.jpg"
+              <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white group">
+                <PhotoFadeSlideshow
+                  images={YOUTH_OUTREACH_SLIDESHOW_PHOTOS}
                   alt="Youth Outreach"
-                  className="w-full h-80 object-cover"
+                  intervalMs={5000}
+                  className="w-full h-80"
+                  imgClassName="w-full h-full object-cover object-center"
+                  hoverZoomClassName="group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
               </div>
             </div>
@@ -154,11 +195,14 @@ export const MissionsPage: React.FC<MissionsPageProps> = ({ onNavigate, onOpenGi
               </div>
             </div>
             <div className="lg:col-span-6">
-              <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white">
-                <img
-                  src="/assets/street_worship/IMG-20261019-WA0071_7f209309.jpg"
+              <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white group">
+                <PhotoFadeSlideshow
+                  images={STREET_WORSHIP_SLIDESHOW_PHOTOS}
                   alt="Street Worship"
-                  className="w-full h-80 object-cover"
+                  intervalMs={5000}
+                  className="w-full h-80"
+                  imgClassName="w-full h-full object-cover object-center"
+                  hoverZoomClassName="group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
               </div>
             </div>
@@ -167,11 +211,14 @@ export const MissionsPage: React.FC<MissionsPageProps> = ({ onNavigate, onOpenGi
           {/* Pillar 4: CHARITY SUPPORT */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-6 order-2 lg:order-1">
-              <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white">
-                <img
-                  src="/assets/childrens home visit/IMG-20261019-WA0046_0e29414b.jpg"
+              <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white group">
+                <PhotoFadeSlideshow
+                  images={CHARITY_SLIDESHOW_PHOTOS}
                   alt="Charity Support"
-                  className="w-full h-80 object-cover"
+                  intervalMs={5000}
+                  className="w-full h-80"
+                  imgClassName="w-full h-full object-cover object-center"
+                  hoverZoomClassName="group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
               </div>
             </div>

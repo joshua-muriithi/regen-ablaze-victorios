@@ -90,14 +90,6 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
     "caption": "Rejoicing together around banquet tables at the Annual Thanksgiving celebration."
   },
   {
-    "id": "gal-12",
-    "imageUrl": "/assets/annual thanks_giving/IMG-20261019-WA0027_53479b0b.jpg",
-    "category": "fellowship",
-    "title": "Thanksgiving Sanctuary Worship & Celebration",
-    "date": "Feb 2026",
-    "caption": "An atmosphere of reverence and joyful celebration in the house of God."
-  },
-  {
     "id": "gal-13",
     "imageUrl": "/assets/indoor_photos/WhatsApp Image 2026-09-02 at 12.06.48.jpeg",
     "category": "fellowship",
@@ -320,14 +312,6 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
     "title": "Circle Prayer in Nairobi City Center",
     "date": "Jan 2026",
     "caption": "Joining hands in unity and intercession right in the heart of Nairobi streets."
-  },
-  {
-    "id": "gal-41",
-    "title": "Annual Thanksgiving Gala #1",
-    "category": "fellowship",
-    "imageUrl": "/assets/annual thanks_giving/IMG-20261019-WA0028_a4da7e02.jpg",
-    "date": "Feb 2026",
-    "caption": "Celebrating God’s faithfulness together at the Annual Thanksgiving celebration."
   },
   {
     "id": "gal-42",

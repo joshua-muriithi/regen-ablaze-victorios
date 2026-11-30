@@ -36,15 +36,25 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   useEffect(() => {
     let ticking = false;
+    const updateScrollState = () => {
+      const y = window.scrollY;
+      setIsScrolled((prev) => {
+        if (!prev && y > 48) return true;
+        if (prev && y < 12) return false;
+        return prev;
+      });
+      ticking = false;
+    };
+
+    updateScrollState();
+
     const handleScroll = () => {
       if (!ticking) {
-        window.requestAnimationFrame(() => {
-          setIsScrolled(window.scrollY > 20);
-          ticking = false;
-        });
+        window.requestAnimationFrame(updateScrollState);
         ticking = true;
       }
     };
+
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
@@ -72,21 +82,37 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      {/* Main Sticky Navbar with Ultra-Smooth Transition */}
+      {/* Constant-height layout spacer prevents page reflow and scroll-threshold shaking */}
+      <div
+        aria-hidden="true"
+        className="h-[96px] sm:h-[116px] lg:h-[132px] w-full shrink-0"
+      />
+
+      {/* Main Fixed Navbar with Ultra-Smooth GPU-Accelerated Transition */}
       <header
         id="main-navigation-header"
-        className={`sticky top-0 z-40 w-full bg-white dark:bg-[#17151C] transition-[padding,box-shadow,border-color] duration-300 ease-out will-change-[padding] ${
+        className={`fixed top-0 inset-x-0 z-40 w-full backdrop-blur-md transition-[background-color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isScrolled
-            ? 'shadow-md py-2 sm:py-2.5 border-b border-gray-200/60 dark:border-white/10'
-            : 'py-3 sm:py-3.5 border-b border-gray-100 dark:border-white/5'
+            ? 'bg-white/95 dark:bg-[#17151C]/95 shadow-md border-b border-gray-200/70 dark:border-white/10'
+            : 'bg-white dark:bg-[#17151C] border-b border-gray-100 dark:border-white/5'
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            {/* Brand Logo with Smooth Scaling */}
-            <div className="shrink-0 py-0.5 sm:py-1 transition-all duration-300 ease-out origin-left">
+          <div
+            className={`flex items-center justify-between transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isScrolled
+                ? 'h-[68px] sm:h-[76px] lg:h-[84px]'
+                : 'h-[96px] sm:h-[116px] lg:h-[132px]'
+            }`}
+          >
+            {/* Brand Logo with Smooth GPU Transform Scaling */}
+            <div
+              className={`shrink-0 origin-left transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+                isScrolled ? 'scale-[0.68]' : 'scale-100'
+              }`}
+            >
               <Logo
-                size={isScrolled ? 'md' : 'lg'}
+                size="lg"
                 onClick={() => handleNavClick('home')}
                 theme="auto"
               />
@@ -217,8 +243,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.25, ease: 'easeInOut' }}
-            className={`lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white dark:bg-[#17151C] border-t border-gray-100 dark:border-white/10 overflow-y-auto px-6 py-6 transition-[top] duration-300 ease-out ${
-              isScrolled ? 'top-[58px] sm:top-[64px]' : 'top-[68px] sm:top-[74px]'
+            className={`lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white dark:bg-[#17151C] border-t border-gray-100 dark:border-white/10 overflow-y-auto px-6 py-6 transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isScrolled ? 'top-[68px] sm:top-[76px]' : 'top-[96px] sm:top-[116px]'
             }`}
           >
             <div className="flex flex-col space-y-1">

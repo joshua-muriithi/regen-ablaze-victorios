@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 
 const HERO_SLIDESHOW_IMAGES = [
   {
@@ -23,76 +23,148 @@ const HERO_SLIDESHOW_IMAGES = [
     alt: 'Street Worship Evangelism',
   },
   {
-    src: '/assets/annual thanks_giving/IMG-20261019-WA0027_53479b0b.jpg',
+    src: '/assets/annual thanks_giving/IMG-20261019-WA0029_8b5b27d7.jpg',
     alt: 'Annual Thanksgiving Sanctuary Celebration',
   },
 ];
 
+const preloadAndDecode = (src: string): Promise<void> =>
+  new Promise((resolve) => {
+    const img = new window.Image();
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(done);
+      } else {
+        done();
+      }
+    };
+    img.onerror = done;
+    img.src = src;
+    if (img.complete && img.naturalWidth > 0) {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(done);
+      } else {
+        done();
+      }
+    }
+  });
+
 interface HeroBackgroundSlideshowProps {
   intervalMs?: number;
+  fadeDurationSec?: number;
   zoom?: boolean;
 }
 
 export const HeroBackgroundSlideshow: React.FC<HeroBackgroundSlideshowProps> = ({
   intervalMs = 3500,
+  fadeDurationSec = 1.6,
   zoom = false,
 }) => {
-  const [step, setStep] = useState(0);
+  const [slide, setSlide] = useState<{
+    step: number;
+    prevPhoto: { src: string; alt: string } | null;
+  }>({
+    step: 0,
+    prevPhoto: null,
+  });
 
   useEffect(() => {
     HERO_SLIDESHOW_IMAGES.forEach((photo) => {
-      const preloader = new window.Image();
-      preloader.src = photo.src;
+      void preloadAndDecode(photo.src);
     });
   }, []);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.hidden) return;
-      setStep((prev) => prev + 1);
+    let cancelled = false;
+    let onVisible: (() => void) | null = null;
+
+    const currentIdx = slide.step % HERO_SLIDESHOW_IMAGES.length;
+    const nextIdx = (slide.step + 1) % HERO_SLIDESHOW_IMAGES.length;
+    const currentPhoto = HERO_SLIDESHOW_IMAGES[currentIdx];
+    const nextPhoto = HERO_SLIDESHOW_IMAGES[nextIdx];
+
+    const readyPromise = preloadAndDecode(nextPhoto.src);
+
+    const advance = () => {
+      if (cancelled) return;
+      setSlide({ step: slide.step + 1, prevPhoto: currentPhoto });
+    };
+
+    const timer = window.setTimeout(async () => {
+      await readyPromise;
+      if (cancelled) return;
+      if (document.hidden) {
+        onVisible = () => {
+          if (!document.hidden && !cancelled) {
+            if (onVisible) document.removeEventListener('visibilitychange', onVisible);
+            advance();
+          }
+        };
+        document.addEventListener('visibilitychange', onVisible);
+        return;
+      }
+      advance();
     }, intervalMs);
 
-    return () => window.clearInterval(timer);
-  }, [intervalMs]);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (onVisible) {
+        document.removeEventListener('visibilitychange', onVisible);
+      }
+    };
+  }, [slide.step, intervalMs]);
 
-  const activeIndex = step % HERO_SLIDESHOW_IMAGES.length;
+  const activeIndex = slide.step % HERO_SLIDESHOW_IMAGES.length;
   const activePhoto = HERO_SLIDESHOW_IMAGES[activeIndex];
-  const fadeDurationSec = 1.1;
+  const restingScale = zoom ? 1.02 : 1;
 
   return (
     <div className="absolute inset-0 z-0 overflow-hidden bg-[#17151C]">
-      <AnimatePresence initial={false} mode="sync">
-        <motion.img
-          key={`${activePhoto.src}-${step}`}
+      {slide.prevPhoto && (
+        <img
+          src={slide.prevPhoto.src}
+          alt={slide.prevPhoto.alt}
+          loading="eager"
+          decoding="sync"
+          aria-hidden="true"
+          style={{ zIndex: 1, transform: `scale(${restingScale})` }}
+          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+        />
+      )}
+
+      <motion.div
+        key={`${activePhoto.src}-${slide.step}`}
+        initial={
+          slide.step === 0
+            ? false
+            : { opacity: 0, scale: zoom ? 1.065 : 1.02 }
+        }
+        animate={{
+          opacity: 1,
+          scale: restingScale,
+        }}
+        transition={{
+          opacity: { duration: fadeDurationSec, ease: [0.37, 0, 0.63, 1] },
+          scale: { duration: Math.max(intervalMs / 1000, 3.5), ease: 'easeOut' },
+        }}
+        style={{ zIndex: 2 }}
+        className="absolute inset-0 will-change-[opacity,transform]"
+      >
+        <img
           src={activePhoto.src}
           alt={activePhoto.alt}
           loading="eager"
-          decoding="async"
-          initial={{
-            opacity: 0,
-            scale: zoom ? 1.07 : 1.02,
-            zIndex: 2,
-          }}
-          animate={{
-            opacity: 1,
-            scale: zoom ? 1.02 : 1,
-            zIndex: 2,
-          }}
-          exit={{
-            opacity: 0,
-            zIndex: 1,
-            transition: {
-              opacity: { duration: 0.3, delay: fadeDurationSec },
-              zIndex: { duration: 0 },
-            },
-          }}
-          transition={{
-            opacity: { duration: fadeDurationSec, ease: [0.4, 0, 0.2, 1] },
-            scale: { duration: Math.max(intervalMs / 1000, 3.2), ease: 'easeOut' },
-          }}
-          className="absolute inset-0 w-full h-full object-cover object-center will-change-[opacity,transform]"
+          decoding="sync"
+          className="w-full h-full object-cover object-center"
         />
-      </AnimatePresence>
+      </motion.div>
 
       {/* Dark Translucent Multi-Layer Overlay */}
       <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#17151C] via-[#17151C]/85 to-[#17151C]/70 pointer-events-none" />
@@ -100,4 +172,5 @@ export const HeroBackgroundSlideshow: React.FC<HeroBackgroundSlideshowProps> = (
     </div>
   );
 };
+
 

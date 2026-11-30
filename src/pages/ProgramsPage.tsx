@@ -14,9 +14,10 @@ import {
   X 
 } from 'lucide-react';
 import { PageRoute, EventItem, Program } from '../types';
-import { PROGRAMS_DATA, EVENTS_DATA } from '../data/mockData';
+import { PROGRAMS_DATA, EVENTS_DATA, GALLERY_PHOTOS } from '../data/mockData';
 import { fetchLiveEvents, subscribeToLiveEvents } from '../lib/supabase/database';
 import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
+import { PhotoFadeSlideshow } from '../components/common/PhotoFadeSlideshow';
 
 interface ProgramsPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -126,10 +127,19 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
                 ? 'text-[#D6A72C]'
                 : 'text-[#B5122B]';
 
-            const imageSrc =
+            const primaryImageSrc =
               program.id === 'beyond-the-wedding-day'
                 ? '/assets/beyond_wedding/WhatsApp_Image_2026-11-21_at_08.30.48_fd7f0626.jpeg'
                 : program.imageUrl;
+
+            const progPhotos = Array.from(
+              new Set([
+                primaryImageSrc,
+                ...GALLERY_PHOTOS.filter((p) => p.category === program.category)
+                  .slice(0, 6)
+                  .map((p) => p.imageUrl),
+              ])
+            );
 
             const textBlock = (
               <div className={`lg:col-span-6 space-y-5 ${isImageLeft ? 'order-1 lg:order-2' : ''}`}>
@@ -232,11 +242,16 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
 
             const imageBlock = (
               <div className={`lg:col-span-6 ${isImageLeft ? 'order-2 lg:order-1' : ''}`}>
-                <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white">
-                  <img
-                    src={imageSrc}
+                <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white group">
+                  <PhotoFadeSlideshow
+                    images={progPhotos}
                     alt={program.title}
-                    className={`w-full h-80 object-cover ${program.id === 'beyond-the-wedding-day' ? 'object-top' : 'object-center'}`}
+                    intervalMs={5000}
+                    className="w-full h-80"
+                    imgClassName={`w-full h-full object-cover ${
+                      program.id === 'beyond-the-wedding-day' ? 'object-top' : 'object-center'
+                    }`}
+                    hoverZoomClassName="group-hover:scale-105 transition-transform duration-700 ease-out"
                   />
                 </div>
               </div>

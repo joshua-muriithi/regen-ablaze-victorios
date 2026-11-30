@@ -34,25 +34,87 @@ const GALLERY_GROUPS: GalleryGroupConfig[] = [
   { id: 'family', label: 'Beyond the Wedding Day' },
 ];
 
+const preloadGalleryImage = (src: string): Promise<void> =>
+  new Promise((resolve) => {
+    const img = new window.Image();
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(done);
+      } else {
+        done();
+      }
+    };
+    img.onerror = done;
+    img.src = src;
+    if (img.complete && img.naturalWidth > 0) {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(done);
+      } else {
+        done();
+      }
+    }
+  });
+
 const AlbumFadingSlideshow: React.FC<{
   photos: GalleryPhoto[];
   onSelectPhoto: (photo: GalleryPhoto) => void;
 }> = ({ photos, onSelectPhoto }) => {
-  const [slideOffset, setSlideOffset] = useState(0);
+  const [slideState, setSlideState] = useState<{
+    step: number;
+    offset: number;
+    prevOffset: number | null;
+  }>({
+    step: 0,
+    offset: 0,
+    prevOffset: null,
+  });
   const [isPaused, setIsPaused] = useState(false);
+
+  const visibleCount = Math.min(3, photos.length);
 
   useEffect(() => {
     if (photos.length <= 3 || isPaused) return;
-    const timer = window.setInterval(() => {
-      setSlideOffset((prev) => (prev + 3) % photos.length);
-    }, 3000);
-    return () => window.clearInterval(timer);
-  }, [photos.length, isPaused]);
+    let cancelled = false;
 
-  const visibleCount = Math.min(3, photos.length);
+    const nextOffset = (slideState.offset + 3) % photos.length;
+    const nextBatch = Array.from({ length: visibleCount }, (_, slot) => {
+      return photos[(nextOffset + slot) % photos.length];
+    });
+
+    const readyPromise = Promise.all(nextBatch.map((p) => preloadGalleryImage(p.imageUrl)));
+
+    const timer = window.setTimeout(async () => {
+      await readyPromise;
+      if (cancelled || document.hidden) return;
+      setSlideState({
+        step: slideState.step + 1,
+        offset: nextOffset,
+        prevOffset: slideState.offset,
+      });
+    }, 4500);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [slideState.step, slideState.offset, photos, visibleCount, isPaused]);
+
   const visiblePhotos = Array.from({ length: visibleCount }, (_, slot) => {
-    return photos[(slideOffset + slot) % photos.length];
+    return photos[(slideState.offset + slot) % photos.length];
   });
+
+  const prevPhotos =
+    slideState.prevOffset !== null
+      ? Array.from({ length: visibleCount }, (_, slot) => {
+          return photos[(slideState.prevOffset! + slot) % photos.length];
+        })
+      : [];
 
   return (
     <div
@@ -60,32 +122,48 @@ const AlbumFadingSlideshow: React.FC<{
       onMouseLeave={() => setIsPaused(false)}
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
     >
-      {visiblePhotos.map((photo, slot) => (
-        <div
-          key={slot}
-          onClick={() => onSelectPhoto(photo)}
-          className="group relative rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer bg-black h-64 sm:h-72"
-        >
-          <AnimatePresence mode="sync">
+      {visiblePhotos.map((photo, slot) => {
+        const prevPhoto = prevPhotos[slot];
+        return (
+          <div
+            key={slot}
+            onClick={() => onSelectPhoto(photo)}
+            className="group relative rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer bg-[#17151C] h-64 sm:h-72"
+          >
+            {prevPhoto && (
+              <img
+                src={prevPhoto.imageUrl}
+                alt={prevPhoto.title}
+                loading="eager"
+                decoding="sync"
+                aria-hidden="true"
+                style={{ zIndex: 1 }}
+                className="absolute inset-0 w-full h-full object-cover object-top pointer-events-none"
+              />
+            )}
+
             <motion.div
-              key={photo.id}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.85, ease: 'easeInOut' }}
-              className="absolute inset-0"
+              key={`${photo.id}-${slideState.step}`}
+              initial={slideState.step === 0 ? false : { opacity: 0, scale: 1.03 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{
+                opacity: { duration: 1.6, ease: [0.37, 0, 0.63, 1] },
+                scale: { duration: 4.5, ease: 'easeOut' },
+              }}
+              style={{ zIndex: 2 }}
+              className="absolute inset-0 will-change-[opacity,transform]"
             >
               <img
                 src={photo.imageUrl}
                 alt={photo.title}
-                loading="lazy"
-                decoding="async"
+                loading="eager"
+                decoding="sync"
                 className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
               />
             </motion.div>
-          </AnimatePresence>
-        </div>
-      ))}
+          </div>
+        );
+      })}
     </div>
   );
 };
