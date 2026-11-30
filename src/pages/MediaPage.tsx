@@ -1,26 +1,31 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Play, 
-  Volume2, 
-  Image as ImageIcon, 
-  Video, 
-  Radio, 
-  X, 
-  Sparkles, 
-  Calendar, 
-  Clock, 
-  Share2, 
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Play,
+  Volume2,
+  Image as ImageIcon,
+  Video,
+  Radio,
+  X,
   Download,
   Flame,
   ChevronLeft,
   ChevronRight,
-  Grid,
   ExternalLink
 } from 'lucide-react';
 import { MediaItem, GalleryPhoto, PageRoute } from '../types';
-import { MEDIA_DATA, GALLERY_PHOTOS, YOUTUBE_CHANNEL_URL } from '../data/mockData';
+import {
+  MEDIA_DATA,
+  GALLERY_PHOTOS,
+  YOUTUBE_CHANNEL_URL,
+  SOCIAL_MEDIA_CHANNELS
+} from '../data/mockData';
 import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
+import { SocialPlatformIcon } from '../components/common/SocialPlatformIcon';
+
+const FACEBOOK_CHANNEL_URL =
+  SOCIAL_MEDIA_CHANNELS.find((s) => s.platform === 'Facebook')?.url ||
+  'https://www.facebook.com/search/top?q=ABLAZ%20VICTORIOUS%20GENERATION';
+const YOUTUBE_LIVE_URL = `${YOUTUBE_CHANNEL_URL}/live`;
 
 interface GalleryGroupConfig {
   id: GalleryPhoto['category'];
@@ -34,137 +39,81 @@ const GALLERY_GROUPS: GalleryGroupConfig[] = [
   { id: 'family', label: 'Beyond the Wedding Day' },
 ];
 
-const preloadGalleryImage = (src: string): Promise<void> =>
-  new Promise((resolve) => {
-    const img = new window.Image();
-    let settled = false;
-    const done = () => {
-      if (settled) return;
-      settled = true;
-      resolve();
-    };
-    img.onload = () => {
-      if (typeof img.decode === 'function') {
-        img.decode().catch(() => {}).finally(done);
-      } else {
-        done();
-      }
-    };
-    img.onerror = done;
-    img.src = src;
-    if (img.complete && img.naturalWidth > 0) {
-      if (typeof img.decode === 'function') {
-        img.decode().catch(() => {}).finally(done);
-      } else {
-        done();
-      }
-    }
-  });
-
-const AlbumFadingSlideshow: React.FC<{
+const CategorySlidingCard: React.FC<{
+  label: string;
   photos: GalleryPhoto[];
-  onSelectPhoto: (photo: GalleryPhoto) => void;
-}> = ({ photos, onSelectPhoto }) => {
-  const [slideState, setSlideState] = useState<{
-    step: number;
-    offset: number;
-    prevOffset: number | null;
-  }>({
-    step: 0,
-    offset: 0,
-    prevOffset: null,
-  });
+  onClick: () => void;
+  intervalMs?: number;
+}> = ({ label, photos, onClick, intervalMs = 3800 }) => {
+  const count = photos.length;
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [isTransitioning, setIsTransitioning] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
 
-  const visibleCount = Math.min(3, photos.length);
+  const loopedPhotos = useMemo(() => {
+    if (count === 0) return [];
+    if (count === 1) return photos;
+    return [...photos, photos[0]];
+  }, [photos, count]);
 
   useEffect(() => {
-    if (photos.length <= 3 || isPaused) return;
-    let cancelled = false;
+    if (count <= 1 || isPaused) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      setIsTransitioning(true);
+      setSlideIndex((prev) => (prev >= count ? 1 : prev + 1));
+    }, intervalMs);
 
-    const nextOffset = (slideState.offset + 3) % photos.length;
-    const nextBatch = Array.from({ length: visibleCount }, (_, slot) => {
-      return photos[(nextOffset + slot) % photos.length];
-    });
+    return () => window.clearInterval(timer);
+  }, [count, isPaused, intervalMs]);
 
-    const readyPromise = Promise.all(nextBatch.map((p) => preloadGalleryImage(p.imageUrl)));
-
-    const timer = window.setTimeout(async () => {
-      await readyPromise;
-      if (cancelled || document.hidden) return;
-      setSlideState({
-        step: slideState.step + 1,
-        offset: nextOffset,
-        prevOffset: slideState.offset,
-      });
-    }, 4500);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [slideState.step, slideState.offset, photos, visibleCount, isPaused]);
-
-  const visiblePhotos = Array.from({ length: visibleCount }, (_, slot) => {
-    return photos[(slideState.offset + slot) % photos.length];
-  });
-
-  const prevPhotos =
-    slideState.prevOffset !== null
-      ? Array.from({ length: visibleCount }, (_, slot) => {
-          return photos[(slideState.prevOffset! + slot) % photos.length];
-        })
-      : [];
+  const handleTransitionEnd = () => {
+    if (count > 1 && slideIndex >= count) {
+      setIsTransitioning(false);
+      setSlideIndex(0);
+    }
+  };
 
   return (
-    <div
+    <button
+      type="button"
+      onClick={onClick}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+      className="w-full text-left rounded-2xl bg-white border border-gray-200/80 overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 group/card flex flex-col cursor-pointer"
     >
-      {visiblePhotos.map((photo, slot) => {
-        const prevPhoto = prevPhotos[slot];
-        return (
-          <div
-            key={slot}
-            onClick={() => onSelectPhoto(photo)}
-            className="group relative rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer bg-[#17151C] h-64 sm:h-72"
-          >
-            {prevPhoto && (
-              <img
-                src={prevPhoto.imageUrl}
-                alt={prevPhoto.title}
-                loading="eager"
-                decoding="sync"
-                aria-hidden="true"
-                style={{ zIndex: 1 }}
-                className="absolute inset-0 w-full h-full object-cover object-top pointer-events-none"
-              />
-            )}
-
-            <motion.div
-              key={`${photo.id}-${slideState.step}`}
-              initial={slideState.step === 0 ? false : { opacity: 0, scale: 1.03 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{
-                opacity: { duration: 1.6, ease: [0.37, 0, 0.63, 1] },
-                scale: { duration: 4.5, ease: 'easeOut' },
-              }}
-              style={{ zIndex: 2 }}
-              className="absolute inset-0 will-change-[opacity,transform]"
-            >
+      <div className="relative w-full aspect-[4/5] bg-[#17151C] overflow-hidden">
+        <div
+          onTransitionEnd={handleTransitionEnd}
+          style={{
+            transform: `translate3d(-${slideIndex * 100}%, 0, 0)`,
+            transition: isTransitioning
+              ? 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1)'
+              : 'none',
+          }}
+          className="flex w-full h-full will-change-transform"
+        >
+          {loopedPhotos.map((photo, idx) => (
+            <div key={`${photo.id}-${idx}`} className="w-full h-full shrink-0">
               <img
                 src={photo.imageUrl}
-                alt={photo.title}
+                alt={label}
                 loading="eager"
-                decoding="sync"
-                className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                decoding="async"
+                className="w-full h-full object-cover object-top group-hover/card:scale-[1.03] transition-transform duration-500"
               />
-            </motion.div>
-          </div>
-        );
-      })}
-    </div>
+            </div>
+          ))}
+        </div>
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 via-black/15 to-transparent pointer-events-none" />
+      </div>
+
+      <div className="p-4 w-full">
+        <h3 className="text-sm font-bold font-['Cinzel'] text-[#17151C] group-hover/card:text-[#B5122B] transition-colors line-clamp-1">
+          {label}
+        </h3>
+      </div>
+    </button>
   );
 };
 
@@ -172,37 +121,32 @@ interface MediaPageProps {
   onNavigate: (page: PageRoute) => void;
 }
 
-export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
-  const [activeMediaTab, setActiveMediaTab] = useState<'video' | 'audio' | 'gallery'>('video');
-  const [videoCategoryFilter, setVideoCategoryFilter] = useState<string>('all');
-  const [galleryCategoryFilter, setGalleryCategoryFilter] = useState<string>('all');
-  
+export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate: _onNavigate }) => {
+  const [activeMediaTab, setActiveMediaTab] = useState<'gallery' | 'video' | 'audio'>('gallery');
+  const [openedGalleryCategory, setOpenedGalleryCategory] = useState<GalleryPhoto['category'] | null>(null);
+  const [isLiveStreamModalOpen, setIsLiveStreamModalOpen] = useState<boolean>(false);
+
   // Selected video for modal player
   const [selectedVideo, setSelectedVideo] = useState<MediaItem | null>(null);
   // Selected photo for gallery lightbox
   const [selectedPhoto, setSelectedPhoto] = useState<GalleryPhoto | null>(null);
-  // Currently playing audio
-  const [currentAudio, setCurrentAudio] = useState<MediaItem | null>(null);
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
-  const videoItems = MEDIA_DATA.filter((m) => {
-    const matchesType = m.type === 'video';
-    const matchesCategory = videoCategoryFilter === 'all' || m.category === videoCategoryFilter;
-    return matchesType && matchesCategory;
-  });
+  const videoItems = useMemo(
+    () => MEDIA_DATA.filter((m) => m.type === 'video'),
+    []
+  );
 
-  const audioItems = MEDIA_DATA.filter((m) => m.type === 'audio');
-
-  const galleryItems = GALLERY_PHOTOS.filter((p) => {
-    return galleryCategoryFilter === 'all' || p.category === galleryCategoryFilter;
-  });
+  const activeCategoryPhotos = useMemo(() => {
+    if (!openedGalleryCategory) return [];
+    return GALLERY_PHOTOS.filter((p) => p.category === openedGalleryCategory);
+  }, [openedGalleryCategory]);
 
   const stepLightbox = (delta: number) => {
-    if (!selectedPhoto || galleryItems.length === 0) return;
-    const idx = galleryItems.findIndex((p) => p.id === selectedPhoto.id);
+    if (!selectedPhoto || activeCategoryPhotos.length === 0) return;
+    const idx = activeCategoryPhotos.findIndex((p) => p.id === selectedPhoto.id);
     if (idx === -1) return;
-    const nextIdx = (idx + delta + galleryItems.length) % galleryItems.length;
-    setSelectedPhoto(galleryItems[nextIdx]);
+    const nextIdx = (idx + delta + activeCategoryPhotos.length) % activeCategoryPhotos.length;
+    setSelectedPhoto(activeCategoryPhotos[nextIdx]);
   };
 
   useEffect(() => {
@@ -214,7 +158,7 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedPhoto, galleryCategoryFilter]);
+  }, [selectedPhoto, activeCategoryPhotos]);
 
   return (
     <div id="media-page-root" className="min-h-screen bg-[#F7F5FA]">
@@ -224,59 +168,67 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-[#FBD560] text-xs font-bold uppercase tracking-[0.2em] mb-4">
             <Radio size={14} />
-            <span>Digital Sanctuary</span>
+            <span>Digital</span>
           </span>
-          <h1 className="text-3xl sm:text-5xl font-extrabold font-['Cinzel'] tracking-tight uppercase">
-            Media & Worship Center
+          <h1 className="text-3xl sm:text-5xl font-extrabold font-['Cinzel'] tracking-tight uppercase text-center leading-tight">
+            <span className="block">Media</span>
+            <span className="block">&amp;</span>
+            <span className="block">Gallery</span>
           </h1>
-          <p className="mt-3 text-base text-gray-300 max-w-2xl mx-auto font-normal leading-relaxed">
-            Stream sermons, soak in prophetic worship sessions, and explore our photo archives.
+          <p className="mt-3 text-base text-gray-300 max-w-2xl mx-auto font-normal leading-relaxed tracking-wide">
+            Stream. Explore.
           </p>
         </div>
       </section>
 
-      {/* Media Type Navigation Tabs */}
-      <section className="py-8 bg-white border-b border-gray-200/80 sticky top-[60px] sm:top-[75px] z-20 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Media Type Navigation Tabs (Single horizontal line on mobile and desktop) */}
+      <section className="py-5 sm:py-8 bg-white border-b border-gray-200/80 sticky top-[68px] sm:top-[76px] lg:top-[84px] z-20 shadow-sm">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="flex justify-center">
-            <div className="flex p-1.5 rounded-2xl bg-[#F7F5FA] border border-gray-200/70 shadow-inner">
-              <button
-                id="media-tab-videos"
-                onClick={() => setActiveMediaTab('video')}
-                className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
-                  activeMediaTab === 'video'
-                    ? 'bg-[#B5122B] text-white shadow-md'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                <Video size={16} />
-                <span>Video Sermons & Worship</span>
-              </button>
-
-              <button
-                id="media-tab-audio"
-                onClick={() => setActiveMediaTab('audio')}
-                className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
-                  activeMediaTab === 'audio'
-                    ? 'bg-[#4B3B72] text-white shadow-md'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                <Volume2 size={16} />
-                <span>Audio Podcasts</span>
-              </button>
-
+            <div className="flex flex-nowrap items-center justify-center gap-1 p-1 sm:p-1.5 rounded-2xl bg-[#F7F5FA] border border-gray-200/70 shadow-inner w-full sm:w-auto">
               <button
                 id="media-tab-gallery"
-                onClick={() => setActiveMediaTab('gallery')}
-                className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
+                type="button"
+                onClick={() => {
+                  setActiveMediaTab('gallery');
+                  setOpenedGalleryCategory(null);
+                }}
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-6 py-2.5 rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-tight sm:tracking-wider whitespace-nowrap transition-all cursor-pointer ${
                   activeMediaTab === 'gallery'
                     ? 'bg-[#17151C] text-[#FBD560] shadow-md'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                <ImageIcon size={16} />
-                <span>Photo Galleries</span>
+                <ImageIcon size={14} className="shrink-0 sm:w-4 sm:h-4" />
+                <span>Photo Gallery</span>
+              </button>
+
+              <button
+                id="media-tab-videos"
+                type="button"
+                onClick={() => setActiveMediaTab('video')}
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-6 py-2.5 rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-tight sm:tracking-wider whitespace-nowrap transition-all cursor-pointer ${
+                  activeMediaTab === 'video'
+                    ? 'bg-[#B5122B] text-white shadow-md'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <Video size={14} className="shrink-0 sm:w-4 sm:h-4" />
+                <span>Videos &amp; Streams</span>
+              </button>
+
+              <button
+                id="media-tab-audio"
+                type="button"
+                onClick={() => setActiveMediaTab('audio')}
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-6 py-2.5 rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-tight sm:tracking-wider whitespace-nowrap transition-all cursor-pointer ${
+                  activeMediaTab === 'audio'
+                    ? 'bg-[#4B3B72] text-white shadow-md'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <Volume2 size={14} className="shrink-0 sm:w-4 sm:h-4" />
+                <span>Podcasts</span>
               </button>
             </div>
           </div>
@@ -286,60 +238,112 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
       {/* Main Content Area */}
       <section className="py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          {/* TAB 1: VIDEOS */}
-          {activeMediaTab === 'video' && (
+
+          {/* TAB 1: PHOTO GALLERY */}
+          {activeMediaTab === 'gallery' && (
             <div>
-              {/* Official YouTube Channel Banner */}
-              <div className="mb-8 p-5 sm:p-6 rounded-3xl bg-[#17151C] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg border border-white/10">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-[#B5122B] text-white flex items-center justify-center shrink-0 shadow-md">
-                    <Video size={22} />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#FBD560] block">
-                      Official YouTube Channel
-                    </span>
-                    <h3 className="text-lg sm:text-xl font-bold font-['Cinzel'] uppercase">
-                      ABLAZE Victorious Generation
-                    </h3>
-                    <p className="text-xs text-gray-300 mt-0.5">
-                      Watch full live streams, KICC conference sermons, and prophetic worship sessions directly on YouTube.
-                    </p>
+              {openedGalleryCategory === null ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {GALLERY_GROUPS.map((group, idx) => {
+                    const groupPhotos = GALLERY_PHOTOS.filter((p) => p.category === group.id);
+                    if (groupPhotos.length === 0) return null;
+
+                    return (
+                      <CategorySlidingCard
+                        key={group.id}
+                        label={group.label}
+                        photos={groupPhotos}
+                        intervalMs={3600 + idx * 350}
+                        onClick={() => setOpenedGalleryCategory(group.id)}
+                      />
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {(() => {
+                    const activeGroup = GALLERY_GROUPS.find((g) => g.id === openedGalleryCategory);
+                    return (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-gray-200/80 shadow-sm">
+                        <h3 className="text-xl sm:text-2xl font-extrabold font-['Cinzel'] text-[#17151C] uppercase">
+                          {activeGroup?.label || openedGalleryCategory}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setOpenedGalleryCategory(null)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F7F5FA] hover:bg-gray-200 text-[#17151C] text-xs font-bold uppercase tracking-wider border border-gray-200 transition-colors self-start sm:self-auto cursor-pointer"
+                        >
+                          <ChevronLeft size={15} />
+                          <span>Back</span>
+                        </button>
+                      </div>
+                    );
+                  })()}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                    {activeCategoryPhotos.map((photo) => (
+                      <div
+                        key={photo.id}
+                        onClick={() => setSelectedPhoto(photo)}
+                        className="group relative rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-all cursor-pointer bg-[#17151C] h-64"
+                      >
+                        <img
+                          src={photo.imageUrl}
+                          alt={photo.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                        />
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <a
-                  href={YOUTUBE_CHANNEL_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#B5122B] hover:bg-[#D71935] text-white text-xs font-bold uppercase tracking-wider transition-colors shrink-0 shadow-md"
-                >
-                  <span>Visit YouTube Channel</span>
-                  <ExternalLink size={14} />
-                </a>
-              </div>
+              )}
+            </div>
+          )}
 
-              {/* Filter Chips */}
-              <div className="flex flex-wrap items-center gap-2 mb-8 justify-center">
-                {[
-                  { id: 'all', label: 'All Videos' },
-                  { id: 'sermon', label: 'Sermons' },
-                  { id: 'worship', label: 'Worship Sessions' },
-                  { id: 'fellowship', label: 'Live Streams & Fellowship' },
-                  { id: 'interview', label: 'Family & Special' },
-                ].map((chip) => (
-                  <button
-                    key={chip.id}
-                    onClick={() => setVideoCategoryFilter(chip.id)}
-                    className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all ${
-                      videoCategoryFilter === chip.id
-                        ? 'bg-[#B5122B] text-white font-bold shadow-sm'
-                        : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
-                    }`}
+          {/* TAB 2: VIDEOS & STREAMS */}
+          {activeMediaTab === 'video' && (
+            <div>
+              {/* Aesthetic Dark Stream & Channels Box */}
+              <div className="relative overflow-hidden mb-10 p-7 sm:p-10 rounded-3xl bg-gradient-to-br from-[#17151C] via-[#1E1929] to-[#141219] border border-white/10 shadow-2xl">
+                <div className="absolute -top-20 -left-16 w-64 h-64 bg-[#B5122B]/20 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute -bottom-20 right-1/4 w-72 h-72 bg-[#1877F2]/15 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute -top-16 -right-12 w-56 h-56 bg-[#D6A72C]/15 rounded-full blur-3xl pointer-events-none" />
+
+                <div className="relative z-10 flex flex-wrap items-center justify-center gap-4 sm:gap-5">
+                  <a
+                    id="media-youtube-btn"
+                    href={YOUTUBE_CHANNEL_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-[#B5122B] to-[#E61E38] hover:brightness-110 text-white text-xs sm:text-sm font-bold uppercase tracking-wider shadow-xl shadow-red-950/50 border border-white/15 transition-all hover:-translate-y-0.5 cursor-pointer min-w-[175px]"
                   >
-                    {chip.label}
+                    <SocialPlatformIcon platform="YouTube" size={18} />
+                    <span>YouTube</span>
+                  </a>
+
+                  <a
+                    id="media-facebook-btn"
+                    href={FACEBOOK_CHANNEL_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-[#1877F2] to-[#2B86FF] hover:brightness-110 text-white text-xs sm:text-sm font-bold uppercase tracking-wider shadow-xl shadow-blue-950/50 border border-white/15 transition-all hover:-translate-y-0.5 cursor-pointer min-w-[175px]"
+                  >
+                    <SocialPlatformIcon platform="Facebook" size={18} />
+                    <span>Facebook</span>
+                  </a>
+
+                  <button
+                    id="media-livestream-btn"
+                    type="button"
+                    onClick={() => setIsLiveStreamModalOpen(true)}
+                    className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-[#D6A72C] via-[#FBD560] to-[#D6A72C] hover:brightness-105 text-[#17151C] text-xs sm:text-sm font-extrabold uppercase tracking-wider shadow-xl shadow-amber-950/40 border border-amber-200/40 transition-all hover:-translate-y-0.5 cursor-pointer min-w-[175px]"
+                  >
+                    <Radio size={18} />
+                    <span>Live Stream</span>
                   </button>
-                ))}
+                </div>
               </div>
 
               {/* Video Grid */}
@@ -398,231 +402,18 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
             </div>
           )}
 
-          {/* TAB 2: AUDIO / PODCASTS */}
+          {/* TAB 3: PODCASTS (Empty until real podcasts are added) */}
           {activeMediaTab === 'audio' && (
-            <div className="max-w-4xl mx-auto space-y-6">
-              <div className="text-center mb-8">
-                <h3 className="text-2xl font-bold font-['Cinzel'] text-[#17151C] uppercase">
-                  Ablaze Podcast & Audio Archives
-                </h3>
-                <p className="text-xs text-gray-500 mt-1">
-                  Listen on the go to spiritual teachings, prayers, and fellowship messages.
-                </p>
+            <div className="max-w-2xl mx-auto py-16 text-center bg-white rounded-3xl border border-gray-200/80 shadow-sm px-6">
+              <div className="w-14 h-14 rounded-2xl bg-purple-50 text-[#4B3B72] flex items-center justify-center mx-auto mb-4">
+                <Volume2 size={26} />
               </div>
-
-              {audioItems.map((audio) => {
-                const isSelected = currentAudio?.id === audio.id;
-                return (
-                  <div
-                    key={audio.id}
-                    className={`p-6 rounded-3xl bg-white border transition-all flex flex-col sm:flex-row items-center gap-6 shadow-md ${
-                      isSelected ? 'border-2 border-[#4B3B72] ring-2 ring-purple-100' : 'border-gray-100'
-                    }`}
-                  >
-                    <div className="relative w-24 h-24 rounded-2xl overflow-hidden shrink-0 bg-gray-900">
-                      <img
-                        src={audio.thumbnailUrl}
-                        alt={audio.title}
-                        className="w-full h-full object-cover opacity-80"
-                      />
-                      <button
-                        onClick={() => {
-                          setCurrentAudio(audio);
-                          setIsPlayingAudio(!isPlayingAudio || currentAudio?.id !== audio.id);
-                        }}
-                        className="absolute inset-0 flex items-center justify-center text-white bg-black/40 hover:bg-black/20 transition-colors"
-                      >
-                        <div className="w-10 h-10 rounded-full bg-[#4B3B72] text-white flex items-center justify-center shadow-lg">
-                          <Play size={18} className="ml-0.5 fill-white" />
-                        </div>
-                      </button>
-                    </div>
-
-                    <div className="flex-1 space-y-2 text-center sm:text-left">
-                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs">
-                        <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#4B3B72] font-bold uppercase text-[10px]">
-                          {audio.category}
-                        </span>
-                        <span className="text-gray-400">•</span>
-                        <span className="text-gray-500">{audio.date}</span>
-                        <span className="text-gray-400">•</span>
-                        <span className="text-gray-500 font-mono">{audio.duration}</span>
-                      </div>
-
-                      <h4 className="text-base font-bold font-['Cinzel'] text-[#17151C]">
-                        {audio.title}
-                      </h4>
-
-                      <p className="text-xs text-gray-600 line-clamp-2">
-                        {audio.description}
-                      </p>
-
-                      <p className="text-[11px] font-semibold text-[#B5122B]">
-                        Speaker: {audio.speakerOrLeader}
-                      </p>
-                    </div>
-
-                    <div className="shrink-0">
-                      <button
-                        onClick={() => {
-                          setCurrentAudio(audio);
-                          setIsPlayingAudio(true);
-                        }}
-                        className="px-5 py-2.5 rounded-xl bg-[#4B3B72] hover:bg-[#3b2e5a] text-white text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2"
-                      >
-                        <Volume2 size={15} />
-                        <span>Listen Now</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {/* Interactive Audio Player Bar */}
-              {currentAudio && (
-                <div className="fixed bottom-4 inset-x-4 max-w-3xl mx-auto p-4 rounded-2xl bg-[#17151C] text-white shadow-2xl border border-white/20 z-50 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-lg bg-[#4B3B72] flex items-center justify-center shrink-0">
-                      <Volume2 size={20} className="text-[#FBD560] animate-pulse" />
-                    </div>
-                    <div className="min-w-0">
-                      <h5 className="text-xs font-bold truncate text-white">{currentAudio.title}</h5>
-                      <span className="text-[10px] text-gray-400 truncate block">{currentAudio.speakerOrLeader}</span>
-                    </div>
-                  </div>
-
-                  <audio 
-                    controls 
-                    autoPlay={isPlayingAudio} 
-                    src={currentAudio.audioUrl} 
-                    className="h-9 max-w-[200px] sm:max-w-xs"
-                  />
-
-                  <button
-                    onClick={() => setCurrentAudio(null)}
-                    className="p-1 text-gray-400 hover:text-white"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 3: PHOTO GALLERY */}
-          {activeMediaTab === 'gallery' && (
-            <div className="space-y-10">
-              {/* Category Filter Chips with Photo Counts */}
-              {/* Category Filter Chips */}
-              <div className="flex flex-wrap items-center gap-2 justify-center">
-                <button
-                  onClick={() => setGalleryCategoryFilter('all')}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all ${
-                    galleryCategoryFilter === 'all'
-                      ? 'bg-[#17151C] text-[#FBD560] font-bold shadow-sm'
-                      : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
-                  }`}
-                >
-                  All Albums
-                </button>
-                {GALLERY_GROUPS.map((group) => {
-                  const hasPhotos = GALLERY_PHOTOS.some((p) => p.category === group.id);
-                  if (!hasPhotos) return null;
-                  return (
-                    <button
-                      key={group.id}
-                      onClick={() => setGalleryCategoryFilter(group.id)}
-                      className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all ${
-                        galleryCategoryFilter === group.id
-                          ? 'bg-[#17151C] text-[#FBD560] font-bold shadow-sm'
-                          : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
-                      }`}
-                    >
-                      {group.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {galleryCategoryFilter === 'all' ? (
-                /* Grouped Horizontal Scrollable Album Rows */
-                <div className="space-y-12">
-                  {GALLERY_GROUPS.map((group) => {
-                    const groupPhotos = GALLERY_PHOTOS.filter((p) => p.category === group.id);
-                    if (groupPhotos.length === 0) return null;
-
-                    return (
-                      <div
-                        key={group.id}
-                        id={`gallery-group-${group.id}`}
-                        className="rounded-3xl bg-white border border-gray-200/80 shadow-sm p-5 sm:p-7"
-                      >
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-                          <h3 className="text-xl sm:text-2xl font-extrabold font-['Cinzel'] text-[#17151C] uppercase">
-                            {group.label}
-                          </h3>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => setGalleryCategoryFilter(group.id)}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#17151C] hover:bg-[#B5122B] text-[#FBD560] hover:text-white text-xs font-bold uppercase tracking-wider transition-colors"
-                            >
-                              <Grid size={14} />
-                              <span>View All</span>
-                            </button>
-                          </div>
-                        </div>
-
-                        <AlbumFadingSlideshow
-                          photos={groupPhotos}
-                          onSelectPhoto={setSelectedPhoto}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                /* Full Scrollable Vertical Grid for Selected Album */
-                <div className="space-y-6">
-                  {(() => {
-                    const activeGroup = GALLERY_GROUPS.find((g) => g.id === galleryCategoryFilter);
-                    return (
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-gray-200/80 shadow-sm">
-                        <h3 className="text-xl sm:text-2xl font-extrabold font-['Cinzel'] text-[#17151C] uppercase">
-                          {activeGroup?.label || galleryCategoryFilter}
-                        </h3>
-                        <button
-                          type="button"
-                          onClick={() => setGalleryCategoryFilter('all')}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F7F5FA] hover:bg-gray-200 text-[#17151C] text-xs font-bold uppercase tracking-wider border border-gray-200 transition-colors self-start sm:self-auto"
-                        >
-                          <ChevronLeft size={15} />
-                          <span>All Albums</span>
-                        </button>
-                      </div>
-                    );
-                  })()}
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                    {galleryItems.map((photo) => (
-                      <div
-                        key={photo.id}
-                        onClick={() => setSelectedPhoto(photo)}
-                        className="group relative rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-all cursor-pointer bg-black h-64"
-                      >
-                        <img
-                          src={photo.imageUrl}
-                          alt={photo.title}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <h3 className="text-xl font-bold font-['Cinzel'] text-[#17151C] uppercase">
+                Podcasts
+              </h3>
+              <p className="text-xs sm:text-sm text-gray-500 mt-2">
+                No podcasts available yet. New episodes will be added here soon.
+              </p>
             </div>
           )}
         </div>
@@ -753,6 +544,69 @@ export const MediaPage: React.FC<MediaPageProps> = ({ onNavigate }) => {
               >
                 <Download size={14} />
                 <span>Download</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Live Stream Chooser Modal (Links to YouTube Live & Facebook Live) */}
+      {isLiveStreamModalOpen && (
+        <div
+          id="live-stream-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+          onClick={() => setIsLiveStreamModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-3xl bg-[#17151C] text-white border border-white/15 p-6 sm:p-8 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="absolute -top-16 -right-16 w-48 h-48 bg-[#D6A72C]/15 rounded-full blur-3xl pointer-events-none" />
+
+            <div className="relative z-10 flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FBD560] animate-pulse" />
+                <h3 className="text-lg font-extrabold font-['Cinzel'] uppercase text-[#FBD560]">
+                  Live Stream
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsLiveStreamModalOpen(false)}
+                aria-label="Close live stream options"
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="relative z-10 flex flex-col gap-3.5">
+              <a
+                href={YOUTUBE_LIVE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsLiveStreamModalOpen(false)}
+                className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-[#B5122B] to-[#E61E38] hover:brightness-110 text-white text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-between shadow-lg transition-all"
+              >
+                <span className="flex items-center gap-3">
+                  <SocialPlatformIcon platform="YouTube" size={20} />
+                  <span>YouTube Live Stream</span>
+                </span>
+                <ExternalLink size={16} />
+              </a>
+
+              <a
+                href={FACEBOOK_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsLiveStreamModalOpen(false)}
+                className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-[#1877F2] to-[#2B86FF] hover:brightness-110 text-white text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-between shadow-lg transition-all"
+              >
+                <span className="flex items-center gap-3">
+                  <SocialPlatformIcon platform="Facebook" size={20} />
+                  <span>Facebook Live Stream</span>
+                </span>
+                <ExternalLink size={16} />
               </a>
             </div>
           </div>
