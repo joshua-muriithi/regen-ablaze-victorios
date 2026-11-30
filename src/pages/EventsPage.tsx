@@ -113,8 +113,8 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           <h1 className="text-3xl sm:text-5xl font-extrabold font-['Cinzel'] tracking-tight uppercase">
             Events
           </h1>
-          <p className="mt-3 text-base text-gray-300 max-w-2xl mx-auto font-normal leading-relaxed uppercase tracking-widest">
-            Explore
+          <p className="mt-3 text-base text-gray-300 max-w-2xl mx-auto font-normal leading-relaxed tracking-wide">
+            Explore All
           </p>
         </div>
       </section>
@@ -151,7 +151,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                   Events Calendar
                 </h3>
                 <p className="text-xs sm:text-sm text-gray-200 mt-1">
-                  View all scheduled ministry dates, times, and venues on the interactive calendar.
+                  See events, date, time and venues here.
                 </p>
               </div>
             </div>

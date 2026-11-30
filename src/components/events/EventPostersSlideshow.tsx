@@ -179,7 +179,7 @@ export const EventPostersSlideshow: React.FC<EventPostersSlideshowProps> = ({
       onMouseLeave={() => setIsPaused(false)}
     >
       {/* Section Heading */}
-      <div className="mb-6">
+      <div className="mb-6 text-center">
         {eyebrow && (
           <span className="text-xs font-extrabold tracking-[0.25em] uppercase text-[#B5122B] font-['Outfit'] block mb-1.5">
             {eyebrow}
