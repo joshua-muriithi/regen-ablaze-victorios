@@ -63,6 +63,17 @@ export interface EventItem {
   themeVerse?: string;
 }
 
+export interface EventPoster {
+  id: string;
+  eventId: string;
+  title: string;
+  date: string;
+  rawDate: string;
+  time: string;
+  venue: string;
+  imageUrl: string;
+}
+
 export interface MediaItem {
   id: string;
   title: string;

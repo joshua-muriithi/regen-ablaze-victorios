@@ -691,15 +691,17 @@ export async function fetchLiveEvents(): Promise<EventItem[]> {
           setLocalStore(LOCAL_STORAGE_KEYS.EVENTS, mapped);
           return mapped;
         }
-        // Check if local store has unpublished/local events, otherwise return []
-        return getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
+        // Check if local store has unpublished/local events, otherwise return EVENTS_DATA
+        const local = getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
+        return local.length > 0 ? local : EVENTS_DATA;
       }
     } catch (err) {
       console.warn('Supabase fetchLiveEvents failed, falling back to local store:', err);
     }
   }
 
-  return getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
+  const local = getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
+  return local.length > 0 ? local : EVENTS_DATA;
 }
 
 export function subscribeToLiveEvents(onUpdate: (events: EventItem[]) => void): () => void {

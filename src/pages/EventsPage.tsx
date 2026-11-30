@@ -9,10 +9,11 @@ import {
   X,
   ChevronRight
 } from 'lucide-react';
-import { EventItem, PageRoute } from '../types';
-import { EVENTS_DATA } from '../data/mockData';
+import { EventItem, EventPoster, PageRoute } from '../types';
+import { EVENTS_DATA, EVENT_POSTERS_DATA } from '../data/mockData';
 import { fetchLiveEvents, subscribeToLiveEvents } from '../lib/supabase/database';
 import { EventCalendarModal } from '../components/events/EventCalendarModal';
+import { EventPostersSlideshow } from '../components/events/EventPostersSlideshow';
 import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
 
 interface EventsPageProps {
@@ -88,6 +89,17 @@ export const EventsPage: React.FC<EventsPageProps> = ({
       {/* Main Content */}
       <section className="py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Chronological Event Posters Slideshow */}
+          <EventPostersSlideshow
+            posters={EVENT_POSTERS_DATA}
+            onSelectPoster={(poster: EventPoster) => {
+              const matchedEvent = events.find((ev) => ev.id === poster.eventId);
+              if (matchedEvent) {
+                setSelectedEventDetails(matchedEvent);
+              }
+            }}
+          />
+
           {/* Tabs & Search Controls */}
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-8">
             {/* Upcoming vs Past Tabs */}
@@ -144,6 +156,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           <div className="flex flex-wrap items-center gap-2 mb-10 pb-2 overflow-x-auto">
             {[
               { id: 'all', label: 'All Categories' },
+              { id: 'conference', label: 'Thanksgiving & Conferences' },
               { id: 'worship', label: 'Monthly Worship' },
               { id: 'fellowship', label: 'Wednesday Fellowships' },
               { id: 'crusade', label: 'Crusades & Missions' },
@@ -220,11 +233,11 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                 >
                   <div>
                     {/* Event Poster */}
-                    <div className="relative h-52 overflow-hidden bg-gray-100">
+                    <div className="relative h-72 overflow-hidden bg-[#17151C]">
                       <img
                         src={event.imageUrl}
                         alt={event.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-500"
                       />
                       <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#17151C]/90 text-[#FBD560] text-[10px] font-extrabold uppercase tracking-widest backdrop-blur-sm">
                         {event.category}
@@ -323,13 +336,13 @@ export const EventsPage: React.FC<EventsPageProps> = ({
             className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100 my-8"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative h-60 sm:h-72 bg-gray-200">
+            <div className="relative h-72 sm:h-80 bg-[#17151C]">
               <img
                 src={selectedEventDetails.imageUrl}
                 alt={selectedEventDetails.title}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
 
               <button
                 onClick={() => setSelectedEventDetails(null)}
