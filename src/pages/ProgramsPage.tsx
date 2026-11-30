@@ -224,18 +224,6 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
                       <span>Explore Missions</span>
                     </button>
                   )}
-
-                  {program.id === 'beyond-the-wedding-day' && (
-                    <button
-                      onClick={() => onNavigate('beyond-wedding')}
-                      className={`py-3 px-5 rounded-xl ${theme.btnBg} text-xs font-bold uppercase tracking-wider transition-all inline-flex items-center justify-center gap-2 shadow-md`}
-                      title="Open the dedicated Beyond the Wedding Day marriage and family platform"
-                    >
-                      <Heart size={14} className="fill-current" />
-                      <span>Open Beyond The Wedding Day</span>
-                      <ArrowRight size={14} />
-                    </button>
-                  )}
                 </div>
               </div>
             );
@@ -419,19 +407,6 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
                     className="px-6 py-2.5 rounded-xl bg-[#17151C] text-[#FBD560] text-xs font-bold uppercase tracking-wider transition-colors shadow-md"
                   >
                     View Missions Page
-                  </button>
-                )}
-                {selectedProgram.id === 'beyond-the-wedding-day' && (
-                  <button
-                    onClick={() => {
-                      setSelectedProgram(null);
-                      onNavigate('beyond-wedding');
-                    }}
-                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#4B3B72] to-[#B5122B] text-white text-xs font-bold uppercase tracking-wider transition-colors shadow-md flex items-center gap-2"
-                  >
-                    <Heart size={14} className="fill-current" />
-                    <span>Open Full Family Platform</span>
-                    <ArrowRight size={14} />
                   </button>
                 )}
                 {selectedProgram.id === 'wednesday-fellowships' && (

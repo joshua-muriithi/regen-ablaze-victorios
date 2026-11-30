@@ -109,7 +109,6 @@ export const Footer: React.FC<FooterProps> = ({
                 { label: 'Our Leadership', page: 'leadership' },
                 { label: 'Ministry Programmes', page: 'programs' },
                 { label: 'Missions & Outreach', page: 'missions' },
-                { label: 'Beyond the Wedding Day', page: 'beyond-wedding' },
                 { label: 'Ministry Departments', page: 'departments' },
               ].map((item) => (
                 <li key={item.page}>

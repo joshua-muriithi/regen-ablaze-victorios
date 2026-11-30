@@ -13,7 +13,6 @@ import { AboutPage } from './pages/AboutPage';
 import { LeadershipPage } from './pages/LeadershipPage';
 import { ProgramsPage } from './pages/ProgramsPage';
 import { MissionsPage } from './pages/MissionsPage';
-import { BeyondWeddingPage } from './pages/BeyondWeddingPage';
 import { DepartmentsPage } from './pages/DepartmentsPage';
 import { EventsPage } from './pages/EventsPage';
 import { MediaPage } from './pages/MediaPage';
@@ -93,13 +92,6 @@ export default function App() {
             <MissionsPage
               onNavigate={handleNavigate}
               onOpenGiving={() => setIsGivingOpen(true)}
-            />
-          )}
-
-          {currentPage === 'beyond-wedding' && (
-            <BeyondWeddingPage
-              onNavigate={handleNavigate}
-              onSelectEventForRSVP={(event) => setSelectedEventForRSVP(event)}
             />
           )}
 

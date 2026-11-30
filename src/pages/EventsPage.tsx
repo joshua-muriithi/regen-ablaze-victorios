@@ -1,11 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Calendar, 
-  MapPin, 
-  Clock, 
-  Search, 
-  Users, 
-  Info, 
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Calendar,
+  MapPin,
+  Clock,
+  Users,
   X,
   ChevronRight
 } from 'lucide-react';
@@ -22,13 +20,9 @@ interface EventsPageProps {
 }
 
 export const EventsPage: React.FC<EventsPageProps> = ({
-  onNavigate,
   onSelectEventForRSVP
 }) => {
   const [events, setEvents] = useState<EventItem[]>(EVENTS_DATA);
-  const [activeFilter, setActiveFilter] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const [selectedEventDetails, setSelectedEventDetails] = useState<EventItem | null>(null);
   const [isCalendarOpen, setIsCalendarOpen] = useState<boolean>(false);
 
@@ -46,17 +40,56 @@ export const EventsPage: React.FC<EventsPageProps> = ({
     };
   }, []);
 
-  const filteredEvents = events.filter((e) => {
-    const matchesTab = tab === 'upcoming' ? e.isUpcoming : !e.isUpcoming;
-    const matchesCategory = activeFilter === 'all' || e.category === activeFilter;
-    const matchesSearch = 
-      e.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      e.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      e.venueName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      e.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (e.speaker && e.speaker.toLowerCase().includes(searchQuery.toLowerCase()));
-    return matchesTab && matchesCategory && matchesSearch;
-  });
+  const { upcomingPosters, pastPosters } = useMemo(() => {
+    const eventById = new Map<string, EventItem>(events.map((ev) => [ev.id, ev]));
+    const coveredEventIds = new Set<string>();
+
+    const upcoming: EventPoster[] = [];
+    const past: EventPoster[] = [];
+
+    for (const poster of EVENT_POSTERS_DATA) {
+      coveredEventIds.add(poster.eventId);
+      const matched = eventById.get(poster.eventId);
+      const isUpcoming = matched ? matched.isUpcoming : false;
+      if (isUpcoming) {
+        upcoming.push(poster);
+      } else {
+        past.push(poster);
+      }
+    }
+
+    // Include any dynamically created/admin events not already represented in EVENT_POSTERS_DATA
+    for (const ev of events) {
+      if (coveredEventIds.has(ev.id)) continue;
+      const posterFromEvent: EventPoster = {
+        id: `poster-${ev.id}`,
+        eventId: ev.id,
+        title: ev.title,
+        date: ev.date,
+        rawDate: ev.rawDate,
+        time: ev.time,
+        venue: ev.venueName,
+        imageUrl: ev.imageUrl,
+      };
+      if (ev.isUpcoming) {
+        upcoming.push(posterFromEvent);
+      } else {
+        past.push(posterFromEvent);
+      }
+    }
+
+    upcoming.sort((a, b) => a.rawDate.localeCompare(b.rawDate));
+    past.sort((a, b) => a.rawDate.localeCompare(b.rawDate));
+
+    return { upcomingPosters: upcoming, pastPosters: past };
+  }, [events]);
+
+  const handleSelectPoster = (poster: EventPoster) => {
+    const matchedEvent = events.find((ev) => ev.id === poster.eventId);
+    if (matchedEvent) {
+      setSelectedEventDetails(matchedEvent);
+    }
+  };
 
   return (
     <div id="events-page-root" className="min-h-screen bg-[#F7F5FA]">
@@ -86,243 +119,65 @@ export const EventsPage: React.FC<EventsPageProps> = ({
         </div>
       </section>
 
-      {/* Main Content */}
+      {/* Main Content: Upcoming & Past Event Poster Cards */}
       <section className="py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Chronological Event Posters Slideshow */}
           <EventPostersSlideshow
-            posters={EVENT_POSTERS_DATA}
-            onSelectPoster={(poster: EventPoster) => {
-              const matchedEvent = events.find((ev) => ev.id === poster.eventId);
-              if (matchedEvent) {
-                setSelectedEventDetails(matchedEvent);
-              }
-            }}
+            id="upcoming-events-posters"
+            title="Upcoming Events"
+            titleClassName="text-[#B5122B]"
+            posters={upcomingPosters}
+            onSelectPoster={handleSelectPoster}
+            emptyMessage="New upcoming events and outreach dates will be posted here soon."
           />
 
-          {/* Tabs & Search Controls */}
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-8">
-            {/* Upcoming vs Past Tabs */}
-            <div className="flex p-1.5 rounded-2xl bg-white border border-gray-200/80 shadow-sm w-full md:w-auto">
-              <button
-                id="events-tab-upcoming"
-                onClick={() => setTab('upcoming')}
-                className={`flex-1 md:flex-none px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
-                  tab === 'upcoming'
-                    ? 'bg-[#B5122B] text-white shadow-md'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                <span>Upcoming Events</span>
-              </button>
+          {/* Calendar Section Between Upcoming & Past Events */}
+          <div className="relative overflow-hidden my-12 p-6 sm:p-8 rounded-3xl bg-[#17151C] text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl border border-white/10">
+            <img
+              src="/assets/events/calendar_bg.jpg"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-45 pointer-events-none select-none"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#17151C]/90 via-[#17151C]/75 to-[#17151C]/85 pointer-events-none" />
 
-              <button
-                id="events-tab-past"
-                onClick={() => setTab('past')}
-                className={`flex-1 md:flex-none px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
-                  tab === 'past'
-                    ? 'bg-[#4B3B72] text-white shadow-md'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                <span>Past Events</span>
-              </button>
+            <div className="relative z-10 flex items-center gap-4 text-center md:text-left flex-col sm:flex-row">
+              <div className="w-12 h-12 rounded-2xl bg-[#B5122B] text-white flex items-center justify-center shrink-0 shadow-lg">
+                <Calendar size={22} />
+              </div>
+              <div>
+                <h3 className="text-xl sm:text-2xl font-extrabold font-['Cinzel'] uppercase text-white">
+                  Events Calendar
+                </h3>
+                <p className="text-xs sm:text-sm text-gray-200 mt-1">
+                  View all scheduled ministry dates, times, and venues on the interactive calendar.
+                </p>
+              </div>
             </div>
 
-            {/* Search Input */}
-            <div className="relative w-full md:w-80">
-              <Search size={16} className="absolute left-3.5 top-3.5 text-gray-400" />
-              <input
-                id="events-search-input"
-                type="text"
-                placeholder="Search event, venue, or speaker..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-8 py-2.5 rounded-2xl border border-gray-200 bg-white text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B5122B]/30 shadow-sm"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-3 text-gray-400 hover:text-gray-600"
-                  aria-label="Clear search"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
+            <button
+              id="events-middle-calendar-btn"
+              type="button"
+              onClick={() => setIsCalendarOpen(true)}
+              className="relative z-10 px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#B5122B] to-[#D71935] hover:opacity-95 text-white font-bold text-xs uppercase tracking-wider shadow-lg transition-all flex items-center gap-2 shrink-0 cursor-pointer"
+            >
+              <Calendar size={16} />
+              <span>Calendar</span>
+              <ChevronRight size={15} />
+            </button>
           </div>
 
-          {/* Category Filter Chips */}
-          <div className="flex flex-wrap items-center gap-2 mb-10 pb-2 overflow-x-auto">
-            {[
-              { id: 'all', label: 'All Categories' },
-              { id: 'conference', label: 'Thanksgiving & Conferences' },
-              { id: 'worship', label: 'Monthly Worship' },
-              { id: 'fellowship', label: 'Wednesday Fellowships' },
-              { id: 'crusade', label: 'Crusades & Missions' },
-              { id: 'family', label: 'Beyond the Wedding Day' },
-            ].map((cat) => (
-              <button
-                key={cat.id}
-                id={`events-filter-${cat.id}`}
-                onClick={() => setActiveFilter(cat.id)}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all shrink-0 ${
-                  activeFilter === cat.id
-                    ? 'bg-[#17151C] text-[#FBD560] font-bold shadow-md'
-                    : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200/70'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
+          <div className="border-t border-gray-200/80 pt-12">
+            <EventPostersSlideshow
+              id="past-events-posters"
+              title="Past Events"
+              titleClassName="text-[#4B3B72]"
+              posters={pastPosters}
+              onSelectPoster={handleSelectPoster}
+              emptyMessage="No past event posters archived yet."
+            />
           </div>
-
-          {/* Events Grid */}
-          {filteredEvents.length === 0 ? (
-            <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 p-8 shadow-sm">
-              <Calendar size={48} className="mx-auto text-gray-300 mb-4" />
-              {events.length === 0 ? (
-                <>
-                  <h3 className="text-lg font-bold text-gray-800 font-['Cinzel']">No Events Scheduled Yet</h3>
-                  <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto mb-6">
-                    New ministry events, worship encounters, and outreach dates will be posted here soon.
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setIsCalendarOpen(true)}
-                      className="px-5 py-2.5 rounded-xl bg-[#B5122B] hover:bg-[#930e22] text-xs font-bold uppercase tracking-wider text-white transition-colors inline-flex items-center gap-2"
-                    >
-                      <Calendar size={14} />
-                      <span>Open Calendar</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('programs')}
-                      className="px-5 py-2.5 rounded-xl bg-[#4B3B72] hover:bg-[#382b57] text-xs font-bold uppercase tracking-wider text-white transition-colors"
-                    >
-                      Explore Our Regular Programmes
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <h3 className="text-lg font-bold text-gray-800 font-['Cinzel']">No Events Found</h3>
-                  <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto mb-6">
-                    No events match your current filter criteria. Try changing your search keywords or switching category filters.
-                  </p>
-                  <button
-                    onClick={() => {
-                      setSearchQuery('');
-                      setActiveFilter('all');
-                    }}
-                    className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold uppercase tracking-wider text-gray-800 transition-colors"
-                  >
-                    Reset Filters
-                  </button>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredEvents.map((event) => (
-                <div
-                  key={event.id}
-                  id={`event-card-${event.id}`}
-                  className="rounded-3xl bg-white border border-gray-100 overflow-hidden shadow-lg shadow-purple-950/5 hover:shadow-2xl transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1"
-                >
-                  <div>
-                    {/* Event Poster */}
-                    <div className="relative h-72 overflow-hidden bg-[#17151C]">
-                      <img
-                        src={event.imageUrl}
-                        alt={event.title}
-                        className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-500"
-                      />
-                      <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#17151C]/90 text-[#FBD560] text-[10px] font-extrabold uppercase tracking-widest backdrop-blur-sm">
-                        {event.category}
-                      </div>
-
-                      {event.isUpcoming ? (
-                        <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider shadow-md">
-                          Open for RSVP
-                        </div>
-                      ) : (
-                        <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-gray-700 text-gray-200 text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm">
-                          Completed
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Event Content */}
-                    <div className="p-6">
-                      <div className="flex items-center gap-2 text-xs font-bold text-[#B5122B] mb-2 font-['Outfit']">
-                        <Calendar size={14} />
-                        <span>{event.date}</span>
-                      </div>
-
-                      <h3 className="text-xl font-bold font-['Cinzel'] text-[#17151C] leading-snug mb-3 group-hover:text-[#B5122B] transition-colors line-clamp-2">
-                        {event.title}
-                      </h3>
-
-                      <p className="text-xs text-gray-600 leading-relaxed line-clamp-3 mb-4 font-normal">
-                        {event.description}
-                      </p>
-
-                      <div className="space-y-2 text-xs text-gray-600 pt-3 border-t border-gray-100">
-                        <div className="flex items-center gap-2">
-                          <Clock size={14} className="text-[#D6A72C] shrink-0" />
-                          <span>{event.time}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <MapPin size={14} className="text-[#B5122B] shrink-0" />
-                          <span className="truncate">{event.venueName}</span>
-                        </div>
-                        {event.speaker && (
-                          <div className="flex items-center gap-2 text-[11px] text-[#4B3B72] font-semibold pt-1">
-                            <span className="text-gray-400">Speaker:</span>
-                            <span className="text-gray-800">{event.speaker}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="p-6 pt-0">
-                    <div className="flex items-center gap-2">
-                      <button
-                        id={`event-view-details-${event.id}`}
-                        onClick={() => setSelectedEventDetails(event)}
-                        className="flex-1 py-2.5 px-3 rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-800 text-xs font-bold uppercase tracking-wider border border-gray-200 transition-colors flex items-center justify-center gap-1.5"
-                      >
-                        <Info size={14} className="text-gray-500" />
-                        <span>View Details</span>
-                      </button>
-
-                      {event.isUpcoming ? (
-                        <button
-                          id={`event-rsvp-btn-${event.id}`}
-                          onClick={() => onSelectEventForRSVP(event)}
-                          className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#B5122B] to-[#D71935] hover:opacity-95 text-white text-xs font-bold uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-1.5"
-                        >
-                          <Users size={14} />
-                          <span>Register</span>
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => onNavigate('media')}
-                          className="flex-1 py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#4B3B72] text-xs font-bold uppercase tracking-wider border border-purple-200 transition-colors flex items-center justify-center gap-1.5"
-                        >
-                          <span>See Media</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </section>
 
@@ -437,7 +292,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#B5122B] to-[#D71935] hover:opacity-95 text-white text-xs font-bold uppercase tracking-wider shadow-md transition-all flex items-center gap-2"
                 >
                   <Users size={14} />
-                  <span>Reserve Free Seat</span>
+                  <span>Reserve Seat</span>
                 </button>
               ) : (
                 <span className="text-xs text-gray-500 italic">
@@ -448,6 +303,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           </div>
         </div>
       )}
+
       {/* Real-Time Interactive Calendar Modal */}
       <EventCalendarModal
         isOpen={isCalendarOpen}

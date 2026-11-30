@@ -4,7 +4,6 @@ export type PageRoute =
   | 'leadership'
   | 'programs'
   | 'missions'
-  | 'beyond-wedding'
   | 'departments'
   | 'events'
   | 'media'
