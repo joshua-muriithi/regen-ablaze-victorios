@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Calendar, 
   MapPin, 
@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { PageRoute, EventItem, Program } from '../types';
 import { PROGRAMS_DATA, EVENTS_DATA } from '../data/mockData';
+import { fetchLiveEvents, subscribeToLiveEvents } from '../lib/supabase/database';
+import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
 
 interface ProgramsPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -27,6 +29,21 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
   onSelectEventForRSVP
 }) => {
   const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
+  const [events, setEvents] = useState<EventItem[]>(EVENTS_DATA);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveEvents().then((live) => {
+      if (mounted) setEvents(live);
+    });
+    const unsubscribe = subscribeToLiveEvents((updated) => {
+      if (mounted) setEvents(updated);
+    });
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
 
   const getCategoryIcon = (category: Program['category']) => {
     switch (category) {
@@ -75,17 +92,18 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
   return (
     <div id="programs-page-root" className="min-h-screen bg-[#F7F5FA]">
       {/* Header */}
-      <section className="relative py-20 bg-[#17151C] text-white text-center overflow-hidden">
+      <section className="relative min-h-[340px] sm:min-h-[380px] flex items-center justify-center py-16 bg-[#17151C] text-white text-center overflow-hidden">
+        <HeroBackgroundSlideshow />
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#B5122B]/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-[#4B3B72]/25 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-[#FBD560] text-xs font-bold uppercase tracking-[0.2em] mb-4 border border-white/10">
             <Sparkles size={14} />
             <span>Spiritual Nourishment & Discipleship</span>
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold font-['Cinzel'] tracking-tight uppercase">
-            Ministry Programmes
+            Our Core Programmes
           </h1>
           <p className="mt-3 text-base text-gray-300 max-w-2xl mx-auto font-normal leading-relaxed">
             Discover consistent avenues of spiritual renewal, sound biblical teaching, family restoration, and fellowship.
@@ -93,144 +111,157 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
         </div>
       </section>
 
-      {/* Programmes Grid */}
-      <section id="ministry-programmes-section" className="py-16 sm:py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10">
-            {PROGRAMS_DATA.map((program) => {
-              const theme = getCategoryTheme(program.category);
-              return (
-                <div
-                  key={program.id}
-                  id={`program-card-${program.id}`}
-                  className={`rounded-3xl bg-[#FAF9FC] border border-gray-200/80 shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col justify-between group ${theme.borderHover}`}
-                >
-                  <div>
-                    {/* Header Image */}
-                    <div className="relative h-64 sm:h-72 overflow-hidden bg-gray-200">
-                      <img
-                        src={
-                          program.id === 'beyond-the-wedding-day'
-                            ? '/assets/beyond_wedding/WhatsApp_Image_2026-11-21_at_08.30.48_fd7f0626.jpeg'
-                            : program.imageUrl
-                        }
-                        alt={program.title}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+      {/* Core Programmes - Alternating Editorial Layout (Missions Style) */}
+      <section id="ministry-programmes-section" className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
+          {PROGRAMS_DATA.map((program, idx) => {
+            const theme = getCategoryTheme(program.category);
+            const isImageLeft = idx % 2 === 1;
+            const checkIconColor =
+              program.category === 'worship'
+                ? 'text-[#B5122B]'
+                : program.category === 'fellowship'
+                ? 'text-[#4B3B72]'
+                : program.category === 'mission'
+                ? 'text-[#D6A72C]'
+                : 'text-[#B5122B]';
 
-                      {/* Top Category Badge */}
-                      <div className="absolute top-4 left-4 flex items-center gap-2">
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider backdrop-blur-md bg-white/95 ${theme.badgeBg}`}>
-                          {getCategoryIcon(program.category)}
-                          <span>{program.category}</span>
-                        </span>
-                      </div>
+            const imageSrc =
+              program.id === 'beyond-the-wedding-day'
+                ? '/assets/beyond_wedding/WhatsApp_Image_2026-11-21_at_08.30.48_fd7f0626.jpeg'
+                : program.imageUrl;
 
-                      {/* Title on image overlay */}
-                      <div className="absolute bottom-4 left-4 right-4 text-white">
-                        <h2 className="text-xl sm:text-2xl font-extrabold font-['Cinzel'] uppercase leading-snug drop-shadow-md">
-                          {program.title}
-                        </h2>
-                      </div>
-                    </div>
+            const textBlock = (
+              <div className={`lg:col-span-6 space-y-5 ${isImageLeft ? 'order-1 lg:order-2' : ''}`}>
+                <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest ${theme.badgeBg}`}>
+                  {getCategoryIcon(program.category)}
+                  <span>
+                    Pillar {idx + 1}: {program.category}
+                  </span>
+                </div>
 
-                    {/* Program Information */}
-                    <div className="p-6 sm:p-8 space-y-4">
-                      {/* Schedule & Location */}
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs text-gray-700 font-medium pb-2 border-b border-gray-200/70">
-                        <div className="flex items-center gap-1.5 font-semibold text-[#17151C]">
-                          <Clock size={14} className="text-[#D6A72C] shrink-0" />
-                          <span>{program.schedule}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 text-gray-600 truncate">
-                          <MapPin size={14} className="text-[#B5122B] shrink-0" />
-                          <span className="truncate">{program.location}</span>
-                        </div>
-                      </div>
+                <h2 className="text-3xl font-extrabold font-['Cinzel'] text-[#17151C] uppercase">
+                  {program.title}
+                </h2>
 
-                      {/* Short Description */}
-                      <p className="text-sm text-gray-700 leading-relaxed font-normal">
-                        {program.shortDescription}
-                      </p>
-
-                      {/* Key Highlights list */}
-                      <div className="pt-2">
-                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 block mb-2 font-['Outfit']">
-                          Key Pillars & Highlights:
-                        </span>
-                        <ul className="space-y-2">
-                          {program.highlights.slice(0, 3).map((highlight, idx) => (
-                            <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-gray-700">
-                              <CheckCircle2 size={16} className="text-[#B5122B] shrink-0 mt-0.5" />
-                              <span>{highlight}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-gray-700 font-medium">
+                  <div className="flex items-center gap-1.5 font-semibold text-[#17151C]">
+                    <Clock size={14} className="text-[#D6A72C] shrink-0" />
+                    <span>{program.schedule}</span>
                   </div>
-
-                  {/* Actions Bar */}
-                  <div className="p-6 sm:p-8 pt-0 flex flex-wrap sm:flex-nowrap items-center gap-3">
-                    <button
-                      id={`learn-more-btn-${program.id}`}
-                      onClick={() => setSelectedProgram(program)}
-                      className="flex-1 py-3 px-4 rounded-xl bg-white hover:bg-gray-100 text-gray-800 text-xs font-bold uppercase tracking-wider border border-gray-300/80 transition-all flex items-center justify-center gap-1.5 shadow-sm"
-                    >
-                      <Info size={14} className="text-[#4B3B72]" />
-                      <span>Learn More</span>
-                    </button>
-
-                    {program.id === 'monthly-worship-experience' && (
-                      <button
-                        onClick={() => {
-                          const event = EVENTS_DATA.find((e) => e.id === 'event-1') || EVENTS_DATA[0];
-                          onSelectEventForRSVP(event);
-                        }}
-                        className={`flex-1 py-3 px-4 rounded-xl ${theme.btnBg} text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-md`}
-                      >
-                        <Calendar size={14} />
-                        <span>Reserve Free Seat</span>
-                      </button>
-                    )}
-
-                    {program.id === 'wednesday-fellowships' && (
-                      <button
-                        onClick={() => onNavigate('contact')}
-                        className={`flex-1 py-3 px-4 rounded-xl ${theme.btnBg} text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-md`}
-                      >
-                        <MapPin size={14} />
-                        <span>Get Directions</span>
-                      </button>
-                    )}
-
-                    {program.id === 'missions-and-outreaches' && (
-                      <button
-                        onClick={() => onNavigate('missions')}
-                        className={`flex-1 py-3 px-4 rounded-xl ${theme.btnBg} text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-md`}
-                      >
-                        <Globe size={14} />
-                        <span>Explore Missions</span>
-                      </button>
-                    )}
-
-                    {program.id === 'beyond-the-wedding-day' && (
-                      <button
-                        onClick={() => onNavigate('beyond-wedding')}
-                        className={`flex-1 py-3 px-4 rounded-xl ${theme.btnBg} text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md`}
-                        title="Open the dedicated Beyond the Wedding Day marriage and family platform"
-                      >
-                        <Heart size={14} className="fill-current" />
-                        <span>Open Beyond The Wedding Day</span>
-                        <ArrowRight size={14} />
-                      </button>
-                    )}
+                  <div className="flex items-center gap-1.5 text-gray-600">
+                    <MapPin size={14} className="text-[#B5122B] shrink-0" />
+                    <span>{program.location}</span>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+
+                <p className="text-base text-gray-700 leading-relaxed font-normal">
+                  {program.fullDescription}
+                </p>
+
+                <div className="space-y-2.5 text-xs sm:text-sm text-gray-600">
+                  {program.highlights.slice(0, 3).map((highlight, hIdx) => (
+                    <div key={hIdx} className="flex items-start gap-2">
+                      <CheckCircle2 size={16} className={`${checkIconColor} shrink-0 mt-0.5`} />
+                      <span>{highlight}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    id={`learn-more-btn-${program.id}`}
+                    onClick={() => setSelectedProgram(program)}
+                    className="py-3 px-5 rounded-xl bg-[#F7F5FA] hover:bg-gray-100 text-gray-800 text-xs font-bold uppercase tracking-wider border border-gray-300/80 transition-all inline-flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    <Info size={14} className="text-[#4B3B72]" />
+                    <span>Learn More</span>
+                  </button>
+
+                  {program.id === 'monthly-worship-experience' && (
+                    <button
+                      onClick={() => {
+                        const event = events.find((e) => e.category === 'worship') || events[0];
+                        if (event) {
+                          onSelectEventForRSVP(event);
+                        } else {
+                          onNavigate('contact');
+                        }
+                      }}
+                      className={`py-3 px-5 rounded-xl ${theme.btnBg} text-xs font-bold uppercase tracking-wider transition-all inline-flex items-center justify-center gap-1.5 shadow-md`}
+                    >
+                      <Calendar size={14} />
+                      <span>Reserve Free Seat</span>
+                    </button>
+                  )}
+
+                  {program.id === 'wednesday-fellowships' && (
+                    <button
+                      onClick={() => onNavigate('contact')}
+                      className={`py-3 px-5 rounded-xl ${theme.btnBg} text-xs font-bold uppercase tracking-wider transition-all inline-flex items-center justify-center gap-1.5 shadow-md`}
+                    >
+                      <MapPin size={14} />
+                      <span>Get Directions</span>
+                    </button>
+                  )}
+
+                  {program.id === 'missions-and-outreaches' && (
+                    <button
+                      onClick={() => onNavigate('missions')}
+                      className={`py-3 px-5 rounded-xl ${theme.btnBg} text-xs font-bold uppercase tracking-wider transition-all inline-flex items-center justify-center gap-1.5 shadow-md`}
+                    >
+                      <Globe size={14} />
+                      <span>Explore Missions</span>
+                    </button>
+                  )}
+
+                  {program.id === 'beyond-the-wedding-day' && (
+                    <button
+                      onClick={() => onNavigate('beyond-wedding')}
+                      className={`py-3 px-5 rounded-xl ${theme.btnBg} text-xs font-bold uppercase tracking-wider transition-all inline-flex items-center justify-center gap-2 shadow-md`}
+                      title="Open the dedicated Beyond the Wedding Day marriage and family platform"
+                    >
+                      <Heart size={14} className="fill-current" />
+                      <span>Open Beyond The Wedding Day</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+
+            const imageBlock = (
+              <div className={`lg:col-span-6 ${isImageLeft ? 'order-2 lg:order-1' : ''}`}>
+                <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white">
+                  <img
+                    src={imageSrc}
+                    alt={program.title}
+                    className={`w-full h-80 object-cover ${program.id === 'beyond-the-wedding-day' ? 'object-top' : 'object-center'}`}
+                  />
+                </div>
+              </div>
+            );
+
+            return (
+              <div
+                key={program.id}
+                id={`program-card-${program.id}`}
+                className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center"
+              >
+                {isImageLeft ? (
+                  <>
+                    {imageBlock}
+                    {textBlock}
+                  </>
+                ) : (
+                  <>
+                    {textBlock}
+                    {imageBlock}
+                  </>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -351,9 +382,13 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
                 {selectedProgram.id === 'monthly-worship-experience' && (
                   <button
                     onClick={() => {
-                      const event = EVENTS_DATA.find((e) => e.id === 'event-1') || EVENTS_DATA[0];
+                      const event = events.find((e) => e.category === 'worship') || events[0];
                       setSelectedProgram(null);
-                      onSelectEventForRSVP(event);
+                      if (event) {
+                        onSelectEventForRSVP(event);
+                      } else {
+                        onNavigate('contact');
+                      }
                     }}
                     className="px-6 py-2.5 rounded-xl bg-[#B5122B] hover:bg-[#8E0E22] text-white text-xs font-bold uppercase tracking-wider transition-colors shadow-md"
                   >

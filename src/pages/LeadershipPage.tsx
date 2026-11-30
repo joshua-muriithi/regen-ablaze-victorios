@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { LEADERS_DATA, DEPARTMENT_LEADERS_DATA } from '../data/mockData';
 import { PageRoute } from '../types';
+import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
 
 interface LeadershipPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -18,10 +19,10 @@ export const LeadershipPage: React.FC<LeadershipPageProps> = ({ onNavigate }) =>
   return (
     <div id="leadership-page-root" className="min-h-screen bg-[#F7F5FA]">
       {/* Header Banner */}
-      <section className="relative py-20 bg-[#17151C] text-white text-center overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-[#B5122B]/20 via-[#4B3B72]/30 to-[#17151C] pointer-events-none" />
+      <section className="relative min-h-[340px] sm:min-h-[380px] flex items-center justify-center py-16 bg-[#17151C] text-white text-center overflow-hidden">
+        <HeroBackgroundSlideshow />
 
-        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-[#FBD560] text-xs font-bold uppercase tracking-[0.2em] mb-4">
             <ShieldCheck size={15} />
             <span>Ministry Governance</span>
@@ -31,7 +32,7 @@ export const LeadershipPage: React.FC<LeadershipPageProps> = ({ onNavigate }) =>
             Our Leadership
           </h1>
 
-          <p className="mt-3 text-base sm:text-lg text-purple-200/90 font-['Outfit'] tracking-wide">
+          <p className="mt-3 text-base text-gray-300 max-w-2xl mx-auto font-normal leading-relaxed">
             Serving with vision, integrity and commitment.
           </p>
         </div>

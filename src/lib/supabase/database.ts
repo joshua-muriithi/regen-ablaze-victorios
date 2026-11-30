@@ -640,17 +640,38 @@ export async function fetchGivingRecords(): Promise<SupabaseGivingRecord[]> {
 }
 
 // ==============================================================================
-// 6. EVENTS FETCH / SYNC
+// 6. EVENTS FETCH / SYNC + REAL-TIME SUBSCRIPTION
 // ==============================================================================
+const EVENTS_SYNC_CHANNEL = 'ablaze_events_sync';
+const EVENTS_UPDATED_EVENT = 'ablaze:events-updated';
+
+export function notifyEventsChanged(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent(EVENTS_UPDATED_EVENT));
+  } catch {
+    // ignore custom event dispatch issues
+  }
+  try {
+    if ('BroadcastChannel' in window) {
+      const bc = new BroadcastChannel(EVENTS_SYNC_CHANNEL);
+      bc.postMessage({ type: 'events_updated', at: Date.now() });
+      bc.close();
+    }
+  } catch {
+    // ignore BroadcastChannel issues
+  }
+}
+
 export async function fetchLiveEvents(): Promise<EventItem[]> {
   if (isSupabaseConfigured() && supabase) {
     try {
       const { data, error } = await supabase
         .from('events')
         .select('*')
-        .order('date', { ascending: true });
-      if (!error && data && data.length > 0) {
-        return data.map((d: any) => ({
+        .order('raw_date', { ascending: true });
+      if (!error && data) {
+        const mapped: EventItem[] = data.map((d: any) => ({
           id: d.id,
           title: d.title,
           category: d.category || 'worship',
@@ -666,46 +687,151 @@ export async function fetchLiveEvents(): Promise<EventItem[]> {
           speaker: d.speaker,
           themeVerse: d.theme_verse || d.scripture_reference
         }));
+        if (mapped.length > 0) {
+          setLocalStore(LOCAL_STORAGE_KEYS.EVENTS, mapped);
+          return mapped;
+        }
+        // Check if local store has unpublished/local events, otherwise return []
+        return getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
       }
     } catch (err) {
-      console.warn('Supabase fetchLiveEvents failed, falling back to mock dataset:', err);
+      console.warn('Supabase fetchLiveEvents failed, falling back to local store:', err);
     }
   }
 
-  return EVENTS_DATA;
+  return getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
+}
+
+export function subscribeToLiveEvents(onUpdate: (events: EventItem[]) => void): () => void {
+  let isActive = true;
+
+  const refresh = async () => {
+    const latest = await fetchLiveEvents();
+    if (isActive) {
+      onUpdate(latest);
+    }
+  };
+
+  const handleWindowEvent = () => {
+    void refresh();
+  };
+
+  const handleStorageEvent = (e: StorageEvent) => {
+    if (e.key === LOCAL_STORAGE_KEYS.EVENTS || e.key === null) {
+      void refresh();
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener(EVENTS_UPDATED_EVENT, handleWindowEvent);
+    window.addEventListener('storage', handleStorageEvent);
+  }
+
+  let bc: BroadcastChannel | null = null;
+  if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+    try {
+      bc = new BroadcastChannel(EVENTS_SYNC_CHANNEL);
+      bc.onmessage = () => {
+        void refresh();
+      };
+    } catch {
+      bc = null;
+    }
+  }
+
+  let supabaseChannel: any = null;
+  if (isSupabaseConfigured() && supabase) {
+    try {
+      supabaseChannel = supabase
+        .channel(`events-realtime-${Date.now()}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'events' },
+          () => {
+            void refresh();
+          }
+        )
+        .subscribe();
+    } catch {
+      supabaseChannel = null;
+    }
+  }
+
+  return () => {
+    isActive = false;
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(EVENTS_UPDATED_EVENT, handleWindowEvent);
+      window.removeEventListener('storage', handleStorageEvent);
+    }
+    if (bc) {
+      bc.close();
+    }
+    if (supabaseChannel && supabase) {
+      try {
+        supabase.removeChannel(supabaseChannel);
+      } catch {
+        // ignore cleanup errors
+      }
+    }
+  };
 }
 
 export async function createLiveEvent(event: Omit<EventItem, 'id'> & { id?: string }): Promise<{ success: boolean; data?: any; error?: string }> {
   const eventId = event.id || 'event-' + Date.now();
+  const createdEvent: EventItem = {
+    id: eventId,
+    title: event.title,
+    category: event.category || 'worship',
+    date: event.date,
+    rawDate: event.rawDate || event.date,
+    time: event.time,
+    location: event.location || 'Nairobi, Kenya',
+    venueName: event.venueName || 'Main Sanctuary',
+    description: event.description || '',
+    imageUrl: event.imageUrl || '/assets/photos/fellowship/fellowship-089.jpg',
+    isUpcoming: event.isUpcoming !== false,
+    registrationRequired: event.registrationRequired !== false,
+    speaker: event.speaker,
+    themeVerse: event.themeVerse,
+  };
+
   if (isSupabaseConfigured() && supabase) {
     try {
       const { data, error } = await supabase
         .from('events')
         .insert({
           id: eventId,
-          title: event.title,
-          date: event.date,
-          raw_date: event.rawDate || event.date,
-          time: event.time,
-          venue_name: event.venueName,
-          location: event.location,
-          category: event.category || 'worship',
-          is_upcoming: event.isUpcoming !== false,
-          image_url: event.imageUrl || '/assets/photos/fellowship/fellowship-089.jpg',
-          description: event.description,
-          speaker: event.speaker || '',
-          theme_verse: event.themeVerse || '',
-          registration_required: event.registrationRequired !== false
+          title: createdEvent.title,
+          date: createdEvent.date,
+          raw_date: createdEvent.rawDate,
+          time: createdEvent.time,
+          venue_name: createdEvent.venueName,
+          location: createdEvent.location,
+          category: createdEvent.category,
+          is_upcoming: createdEvent.isUpcoming,
+          image_url: createdEvent.imageUrl,
+          description: createdEvent.description,
+          speaker: createdEvent.speaker || '',
+          theme_verse: createdEvent.themeVerse || '',
+          registration_required: createdEvent.registrationRequired
         })
         .select()
         .single();
-      if (!error) return { success: true, data };
+      if (!error && data) {
+        const existing = getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
+        setLocalStore(LOCAL_STORAGE_KEYS.EVENTS, [...existing, createdEvent]);
+        notifyEventsChanged();
+        return { success: true, data };
+      }
     } catch (err: any) {
       console.error('Supabase createEvent error:', err);
     }
   }
 
-  return { success: true, data: { ...event, id: eventId } };
+  const existing = getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
+  setLocalStore(LOCAL_STORAGE_KEYS.EVENTS, [...existing, createdEvent]);
+  notifyEventsChanged();
+  return { success: true, data: createdEvent };
 }
 
 export async function updateLiveEvent(
@@ -735,7 +861,13 @@ export async function updateLiveEvent(
         .eq('id', id)
         .select()
         .single();
-      if (!error) return { success: true, data };
+      if (!error) {
+        const existing = getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
+        const updated = existing.map(ev => ev.id === id ? { ...ev, ...event } : ev);
+        setLocalStore(LOCAL_STORAGE_KEYS.EVENTS, updated);
+        notifyEventsChanged();
+        return { success: true, data };
+      }
     } catch (err: any) {
       console.error('Supabase updateEvent error:', err);
     }
@@ -744,6 +876,7 @@ export async function updateLiveEvent(
   const existing = getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
   const updated = existing.map(ev => ev.id === id ? { ...ev, ...event } : ev);
   setLocalStore(LOCAL_STORAGE_KEYS.EVENTS, updated);
+  notifyEventsChanged();
   return { success: true, data: { ...event, id } };
 }
 
@@ -754,7 +887,13 @@ export async function deleteLiveEvent(id: string): Promise<boolean> {
         .from('events')
         .delete()
         .eq('id', id);
-      if (!error) return true;
+      if (!error) {
+        const existing = getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
+        const filtered = existing.filter(ev => ev.id !== id);
+        setLocalStore(LOCAL_STORAGE_KEYS.EVENTS, filtered);
+        notifyEventsChanged();
+        return true;
+      }
     } catch (err) {
       console.error('Supabase deleteLiveEvent error:', err);
     }
@@ -763,6 +902,7 @@ export async function deleteLiveEvent(id: string): Promise<boolean> {
   const existing = getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
   const filtered = existing.filter(ev => ev.id !== id);
   setLocalStore(LOCAL_STORAGE_KEYS.EVENTS, filtered);
+  notifyEventsChanged();
   return true;
 }
 

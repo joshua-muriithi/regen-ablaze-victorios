@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Heart, 
   Sparkles, 
@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { PageRoute, ArticleItem, EventItem } from '../types';
 import { ARTICLES_DATA, EVENTS_DATA } from '../data/mockData';
+import { fetchLiveEvents, subscribeToLiveEvents } from '../lib/supabase/database';
+import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
 
 interface BeyondWeddingPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -25,38 +27,47 @@ export const BeyondWeddingPage: React.FC<BeyondWeddingPageProps> = ({
   onSelectEventForRSVP
 }) => {
   const [selectedArticle, setSelectedArticle] = useState<ArticleItem | null>(null);
-  const marriageEvent = EVENTS_DATA.find((e) => e.category === 'family') || EVENTS_DATA[2];
+  const [events, setEvents] = useState<EventItem[]>(EVENTS_DATA);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveEvents().then((live) => {
+      if (mounted) setEvents(live);
+    });
+    const unsubscribe = subscribeToLiveEvents((updated) => {
+      if (mounted) setEvents(updated);
+    });
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const marriageEvent = events.find((e) => e.category === 'family');
 
   return (
     <div id="beyond-wedding-page-root" className="min-h-screen bg-[#F7F5FA]">
       {/* Platform Branded Header */}
-      <section className="relative py-24 bg-gradient-to-b from-[#2E204A] via-[#1F1533] to-[#17151C] text-white text-center overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <img
-            src="/assets/beyond_wedding/WhatsApp_Image_2026-11-21_at_08.30.48__2__bfda3436.jpeg"
-            alt="Beyond the Wedding Day Panel Discussion"
-            className="w-full h-full object-cover object-top opacity-20"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#2E204A]/85 via-[#1F1533]/85 to-[#17151C]" />
-        </div>
+      <section className="relative min-h-[340px] sm:min-h-[380px] flex items-center justify-center py-16 bg-[#17151C] text-white text-center overflow-hidden">
+        <HeroBackgroundSlideshow />
         {/* Glow lights */}
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-[#8D7DB8]/20 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 text-[#FBD560] text-xs font-bold uppercase tracking-[0.2em] mb-6">
+        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-[#FBD560] text-xs font-bold uppercase tracking-[0.2em] mb-4">
             <Heart size={14} className="fill-[#FBD560]" />
             <span>Marriage, Family & Relationship Ministry</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold font-['Cinzel'] tracking-tight uppercase leading-tight">
+          <h1 className="text-3xl sm:text-5xl font-extrabold font-['Cinzel'] tracking-tight uppercase">
             Beyond the Wedding Day
           </h1>
 
-          <p className="mt-3 text-lg sm:text-xl text-[#FBD560] font-['Outfit'] font-semibold tracking-wide">
+          <p className="mt-2 text-sm sm:text-base text-[#FBD560] font-['Outfit'] font-semibold tracking-wide">
             Building Healthy Relationships, Homes & Families
           </p>
 
-          <p className="mt-5 text-sm sm:text-base text-purple-100/80 max-w-2xl mx-auto leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-gray-300 max-w-2xl mx-auto font-normal leading-relaxed">
             "Beyond the Wedding Day is a platform dedicated to relationships, marriage and family. We create conversations around marriage and family challenges and explore practical ways to overcome them."
           </p>
         </div>

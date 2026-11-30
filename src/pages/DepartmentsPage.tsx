@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { DEPARTMENTS_DATA } from '../data/mockData';
 import { PageRoute } from '../types';
+import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
 
 interface DepartmentsPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -49,8 +50,9 @@ export const DepartmentsPage: React.FC<DepartmentsPageProps> = ({
   return (
     <div id="departments-page-root" className="min-h-screen bg-[#F7F5FA]">
       {/* Header */}
-      <section className="relative py-20 bg-[#17151C] text-white text-center">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <section className="relative min-h-[340px] sm:min-h-[380px] flex items-center justify-center py-16 bg-[#17151C] text-white text-center overflow-hidden">
+        <HeroBackgroundSlideshow />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-[#FBD560] text-xs font-bold uppercase tracking-[0.2em] mb-4">
             <ShieldCheck size={14} />
             <span>Ministry Arms & Operational Teams</span>
@@ -58,7 +60,7 @@ export const DepartmentsPage: React.FC<DepartmentsPageProps> = ({
           <h1 className="text-3xl sm:text-5xl font-extrabold font-['Cinzel'] tracking-tight uppercase">
             Ministry Departments
           </h1>
-          <p className="mt-3 text-base text-gray-300 max-w-xl mx-auto font-normal">
+          <p className="mt-3 text-base text-gray-300 max-w-2xl mx-auto font-normal leading-relaxed">
             Every department functions as a vital organ in the body of Christ, serving with excellence and devotion.
           </p>
         </div>

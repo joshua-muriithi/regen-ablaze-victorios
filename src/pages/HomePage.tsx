@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { 
   Flame, 
@@ -31,7 +31,9 @@ import {
   GIVING_CHANNELS,
   YOUTUBE_CHANNEL_URL
 } from '../data/mockData';
+import { fetchLiveEvents, subscribeToLiveEvents } from '../lib/supabase/database';
 import { AblazeFlameIcon } from '../components/brand/Logo';
+import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
 
 interface HomePageProps {
   onNavigate: (page: PageRoute) => void;
@@ -46,7 +48,23 @@ export const HomePage: React.FC<HomePageProps> = ({
   onSelectEventForRSVP,
   onSelectMediaItem
 }) => {
-  const upcomingEvents = EVENTS_DATA.filter((e) => e.isUpcoming).slice(0, 3);
+  const [events, setEvents] = useState<EventItem[]>(EVENTS_DATA);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveEvents().then((live) => {
+      if (mounted) setEvents(live);
+    });
+    const unsubscribe = subscribeToLiveEvents((updated) => {
+      if (mounted) setEvents(updated);
+    });
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const upcomingEvents = events.filter((e) => e.isUpcoming).slice(0, 3);
   const featuredMedia = MEDIA_DATA.slice(0, 3);
 
   return (
@@ -58,17 +76,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         id="hero-section" 
         className="relative min-h-[92vh] flex items-center justify-center overflow-hidden bg-[#17151C] text-white"
       >
-        {/* Cinematic Backdrop Image with African Christian Worship Atmosphere */}
-        <div className="absolute inset-0 z-0">
-          <img
-            src="/assets/photos/fellowship/fellowship-091.jpg"
-            alt="African Christian Worship and Prayer"
-            className="w-full h-full object-cover object-center transform scale-105 transition-transform duration-1000 ease-out"
-          />
-          {/* Dark Translucent Multi-Layer Overlay with Flame Glow */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#17151C] via-[#17151C]/85 to-[#17151C]/70" />
-          <div className="absolute inset-0 bg-radial-gradient from-transparent via-[#4B3B72]/30 to-[#B5122B]/20 pointer-events-none" />
-        </div>
+        {/* Cinematic Backdrop Slideshow */}
+        <HeroBackgroundSlideshow zoom />
 
         {/* Ambient Subtle Flame Glow Flares */}
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[350px] bg-gradient-to-tr from-[#B5122B]/25 via-[#D6A72C]/20 to-[#4B3B72]/20 blur-3xl pointer-events-none rounded-full" />
@@ -452,63 +461,81 @@ export const HomePage: React.FC<HomePageProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {upcomingEvents.map((event) => (
-              <div
-                key={event.id}
-                className="rounded-2xl bg-white border border-gray-100 shadow-xl shadow-purple-950/5 overflow-hidden flex flex-col justify-between group hover:shadow-2xl transition-all"
+          {upcomingEvents.length === 0 ? (
+            <div className="text-center py-14 px-6 bg-white rounded-3xl border border-gray-100 shadow-sm">
+              <Calendar size={40} className="mx-auto text-gray-300 mb-3" />
+              <h3 className="text-lg font-bold font-['Cinzel'] text-[#17151C] uppercase">
+                Events Coming Soon
+              </h3>
+              <p className="text-xs text-gray-500 mt-1.5 max-w-md mx-auto mb-5">
+                Upcoming ministry events and outreach dates will be announced here soon. In the meantime, join our regular monthly and mid-week programmes.
+              </p>
+              <button
+                onClick={() => onNavigate('programs')}
+                className="px-6 py-2.5 rounded-xl bg-[#4B3B72] hover:bg-[#B5122B] text-white text-xs font-bold uppercase tracking-wider transition-colors"
               >
-                <div>
-                  <div className="relative h-48 overflow-hidden">
-                    <img
-                      src={event.imageUrl}
-                      alt={event.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#17151C]/90 backdrop-blur-md text-[#FBD560] text-[10px] font-extrabold uppercase tracking-widest">
-                      {event.category}
+                View Regular Programmes
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {upcomingEvents.map((event) => (
+                <div
+                  key={event.id}
+                  className="rounded-2xl bg-white border border-gray-100 shadow-xl shadow-purple-950/5 overflow-hidden flex flex-col justify-between group hover:shadow-2xl transition-all"
+                >
+                  <div>
+                    <div className="relative h-48 overflow-hidden">
+                      <img
+                        src={event.imageUrl}
+                        alt={event.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#17151C]/90 backdrop-blur-md text-[#FBD560] text-[10px] font-extrabold uppercase tracking-widest">
+                        {event.category}
+                      </div>
+                    </div>
+
+                    <div className="p-6">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[#B5122B] mb-2">
+                        <Calendar size={14} />
+                        <span>{event.date}</span>
+                      </div>
+
+                      <h3 className="text-lg font-bold font-['Cinzel'] text-[#17151C] leading-snug line-clamp-2 mb-3">
+                        {event.title}
+                      </h3>
+
+                      <p className="text-xs text-gray-500 line-clamp-2 mb-4">
+                        {event.description}
+                      </p>
+
+                      <div className="space-y-1.5 text-xs text-gray-600 border-t border-gray-100 pt-3">
+                        <div className="flex items-center gap-2">
+                          <Clock size={13} className="text-[#D6A72C]" />
+                          <span>{event.time}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <MapPin size={13} className="text-[#B5122B]" />
+                          <span className="truncate">{event.venueName}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="p-6">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#B5122B] mb-2">
-                      <Calendar size={14} />
-                      <span>{event.date}</span>
-                    </div>
-
-                    <h3 className="text-lg font-bold font-['Cinzel'] text-[#17151C] leading-snug line-clamp-2 mb-3">
-                      {event.title}
-                    </h3>
-
-                    <p className="text-xs text-gray-500 line-clamp-2 mb-4">
-                      {event.description}
-                    </p>
-
-                    <div className="space-y-1.5 text-xs text-gray-600 border-t border-gray-100 pt-3">
-                      <div className="flex items-center gap-2">
-                        <Clock size={13} className="text-[#D6A72C]" />
-                        <span>{event.time}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <MapPin size={13} className="text-[#B5122B]" />
-                        <span className="truncate">{event.venueName}</span>
-                      </div>
-                    </div>
+                  <div className="p-6 pt-0">
+                    <button
+                      onClick={() => onSelectEventForRSVP(event)}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#4B3B72] hover:bg-[#B5122B] text-white text-xs font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
+                    >
+                      <span>Register Free RSVP</span>
+                      <ChevronRight size={14} />
+                    </button>
                   </div>
                 </div>
-
-                <div className="p-6 pt-0">
-                  <button
-                    onClick={() => onSelectEventForRSVP(event)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#4B3B72] hover:bg-[#B5122B] text-white text-xs font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
-                  >
-                    <span>Register Free RSVP</span>
-                    <ChevronRight size={14} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

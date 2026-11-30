@@ -37,7 +37,8 @@ import {
   Check, 
   Lock,
   ChevronRight,
-  AlertCircle
+  AlertCircle,
+  LayoutGrid
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { isSupabaseConfigured } from '../lib/supabase/client';
@@ -46,6 +47,7 @@ import {
   createLiveEvent, 
   updateLiveEvent, 
   deleteLiveEvent,
+  subscribeToLiveEvents,
   fetchEventRSVPs,
   updateEventRSVPStatus,
   fetchLiveLeaders,
@@ -80,6 +82,8 @@ import {
   SupabaseGivingRecord
 } from '../lib/supabase/database';
 import { EventItem, Leader, Department, MediaItem, PageRoute } from '../types';
+import { EventScheduleCalendar } from '../components/events/EventScheduleCalendar';
+import { formatEventDisplayDate, parseEventDate, toISODateKey } from '../utils/eventCalendar';
 
 interface AdminDashboardPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -125,8 +129,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
   const [statusFilter, setStatusFilter] = useState('all');
 
   // Modal / Editing states
+  const [eventsViewMode, setEventsViewMode] = useState<'calendar' | 'grid'>('calendar');
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [showEventModal, setShowEventModal] = useState(false);
+  const [eventRawDate, setEventRawDate] = useState<string>(() => toISODateKey(new Date()));
+  const [eventDisplayDate, setEventDisplayDate] = useState<string>(() => formatEventDisplayDate(toISODateKey(new Date())));
+  const [eventIsUpcoming, setEventIsUpcoming] = useState<boolean>(true);
 
   const [editingLeader, setEditingLeader] = useState<Leader | null>(null);
   const [showLeaderModal, setShowLeaderModal] = useState(false);
@@ -185,7 +193,32 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
 
   useEffect(() => {
     loadAllData();
+    const unsubscribe = subscribeToLiveEvents((updatedEvents) => {
+      setEvents(updatedEvents);
+    });
+    return () => {
+      unsubscribe();
+    };
   }, []);
+
+  const openCreateEventModal = (isoDate?: string) => {
+    const targetIso = isoDate || toISODateKey(new Date());
+    setEditingEvent(null);
+    setEventRawDate(targetIso);
+    setEventDisplayDate(formatEventDisplayDate(targetIso));
+    setEventIsUpcoming(true);
+    setShowEventModal(true);
+  };
+
+  const openEditEventModal = (event: EventItem) => {
+    const parsed = parseEventDate(event);
+    const iso = parsed ? toISODateKey(parsed) : (event.rawDate || toISODateKey(new Date()));
+    setEditingEvent(event);
+    setEventRawDate(iso);
+    setEventDisplayDate(event.date || formatEventDisplayDate(iso));
+    setEventIsUpcoming(event.isUpcoming !== false);
+    setShowEventModal(true);
+  };
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
     setNotification({ message, type });
@@ -532,10 +565,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
                 <h3 className="text-sm font-bold uppercase tracking-wider text-purple-300 mb-4">Quick Executive Actions</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <button
-                    onClick={() => {
-                      setEditingEvent(null);
-                      setShowEventModal(true);
-                    }}
+                    onClick={() => openCreateEventModal()}
                     className="p-3.5 rounded-xl bg-purple-950/60 hover:bg-purple-900/60 border border-purple-800/40 text-left transition-all group"
                   >
                     <Plus size={18} className="text-[#D6A72C] mb-2 group-hover:scale-110 transition-transform" />
@@ -661,16 +691,40 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-2xl font-black text-white tracking-tight">Events & Sanctuary Services</h2>
-                  <p className="text-sm text-gray-400">Manage worship experiences, conferences, crusades, and guest seat registrations.</p>
+                  <h2 className="text-2xl font-black text-white tracking-tight">Events Calendar & Sanctuary Services</h2>
+                  <p className="text-sm text-gray-400">Schedule worship experiences, conferences, and outreaches—updates appear on the public calendar in real time.</p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-1 p-1 rounded-xl bg-black/40 border border-purple-900/50">
+                    <button
+                      type="button"
+                      onClick={() => setEventsViewMode('calendar')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                        eventsViewMode === 'calendar'
+                          ? 'bg-purple-800 text-white'
+                          : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      <Calendar size={13} />
+                      <span>Calendar View</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEventsViewMode('grid')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                        eventsViewMode === 'grid'
+                          ? 'bg-purple-800 text-white'
+                          : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      <LayoutGrid size={13} />
+                      <span>Card Grid ({events.length})</span>
+                    </button>
+                  </div>
+
                   <button
-                    onClick={() => {
-                      setEditingEvent(null);
-                      setShowEventModal(true);
-                    }}
+                    onClick={() => openCreateEventModal()}
                     className="px-4 py-2 rounded-xl bg-[#B5122B] hover:bg-[#8e0e22] text-white text-xs font-bold flex items-center gap-1.5 shadow-lg transition-colors"
                   >
                     <Plus size={15} />
@@ -679,81 +733,112 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
                 </div>
               </div>
 
-              {/* Events Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {events.map((event) => {
-                  const eventRsvps = rsvps.filter(r => r.event_id === event.id || r.event_title === event.title);
-                  const totalEventAttendees = eventRsvps.reduce((sum, r) => sum + (r.attendees_count || 1), 0);
+              {eventsViewMode === 'calendar' ? (
+                <div className="bg-[#171322] border border-purple-900/40 rounded-2xl p-4 sm:p-6">
+                  <EventScheduleCalendar
+                    events={events}
+                    mode="admin"
+                    onCreateEventOnDate={(isoDate) => openCreateEventModal(isoDate)}
+                    onEditEvent={(event) => openEditEventModal(event)}
+                    onDeleteEvent={async (event) => {
+                      if (confirm(`Are you sure you want to delete "${event.title}"?`)) {
+                        await deleteLiveEvent(event.id);
+                        showToast(`Deleted event "${event.title}"`);
+                        loadAllData();
+                      }
+                    }}
+                  />
+                </div>
+              ) : events.length === 0 ? (
+                <div className="bg-[#171322] border border-purple-900/40 rounded-2xl p-12 text-center space-y-3">
+                  <Calendar size={36} className="mx-auto text-purple-400" />
+                  <h3 className="text-base font-bold text-white">No Events Scheduled Yet</h3>
+                  <p className="text-xs text-gray-400 max-w-md mx-auto">
+                    Add your first church event, fellowship, or outreach here and it will publish immediately to the public Events & Calendar page.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => openCreateEventModal()}
+                    className="px-4 py-2 rounded-xl bg-[#B5122B] hover:bg-[#8e0e22] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <Plus size={14} />
+                    <span>Create First Event</span>
+                  </button>
+                </div>
+              ) : (
+                /* Events Grid */
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {events.map((event) => {
+                    const eventRsvps = rsvps.filter(r => r.event_id === event.id || r.event_title === event.title);
+                    const totalEventAttendees = eventRsvps.reduce((sum, r) => sum + (r.attendees_count || 1), 0);
 
-                  return (
-                    <div key={event.id} className="bg-[#171322] border border-purple-900/40 rounded-2xl overflow-hidden flex flex-col">
-                      <div className="h-40 relative bg-purple-950">
-                        <img 
-                          src={event.imageUrl} 
-                          alt={event.title}
-                          className="w-full h-full object-cover"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#171322] via-black/40 to-transparent" />
-                        <div className="absolute top-3 left-3">
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#B5122B] text-white">
-                            {event.category}
-                          </span>
+                    return (
+                      <div key={event.id} className="bg-[#171322] border border-purple-900/40 rounded-2xl overflow-hidden flex flex-col">
+                        <div className="h-40 relative bg-purple-950">
+                          <img 
+                            src={event.imageUrl} 
+                            alt={event.title}
+                            className="w-full h-full object-cover"
+                            referrerPolicy="no-referrer"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#171322] via-black/40 to-transparent" />
+                          <div className="absolute top-3 left-3">
+                            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#B5122B] text-white">
+                              {event.category}
+                            </span>
+                          </div>
+                          <div className="absolute top-3 right-3 flex items-center gap-1 bg-black/70 backdrop-blur-sm px-2 py-1 rounded-lg text-xs font-bold text-amber-300">
+                            <Users size={12} />
+                            <span>{totalEventAttendees} RSVPs</span>
+                          </div>
                         </div>
-                        <div className="absolute top-3 right-3 flex items-center gap-1 bg-black/70 backdrop-blur-sm px-2 py-1 rounded-lg text-xs font-bold text-amber-300">
-                          <Users size={12} />
-                          <span>{totalEventAttendees} RSVPs</span>
-                        </div>
-                      </div>
 
-                      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                        <div>
-                          <h3 className="text-base font-bold text-white">{event.title}</h3>
-                          <div className="text-xs text-purple-300 flex items-center gap-1.5 mt-1">
-                            <Clock size={13} />
-                            <span>{event.date} • {event.time}</span>
-                          </div>
-                          <div className="text-xs text-gray-400 mt-1">
-                            {event.venueName || event.location}
-                          </div>
-                          {event.speaker && (
-                            <div className="text-xs text-[#D6A72C] font-medium mt-1">
-                              Minister: {event.speaker}
+                        <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                          <div>
+                            <h3 className="text-base font-bold text-white">{event.title}</h3>
+                            <div className="text-xs text-purple-300 flex items-center gap-1.5 mt-1">
+                              <Clock size={13} />
+                              <span>{event.date} • {event.time}</span>
                             </div>
-                          )}
-                        </div>
+                            <div className="text-xs text-gray-400 mt-1">
+                              {event.venueName || event.location}
+                            </div>
+                            {event.speaker && (
+                              <div className="text-xs text-[#D6A72C] font-medium mt-1">
+                                Minister: {event.speaker}
+                              </div>
+                            )}
+                          </div>
 
-                        <div className="pt-4 border-t border-purple-900/30 flex items-center justify-between">
-                          <button
-                            onClick={() => {
-                              setEditingEvent(event);
-                              setShowEventModal(true);
-                            }}
-                            className="text-xs text-purple-300 hover:text-white flex items-center gap-1 font-semibold"
-                          >
-                            <Edit3 size={13} />
-                            <span>Edit</span>
-                          </button>
+                          <div className="pt-4 border-t border-purple-900/30 flex items-center justify-between">
+                            <button
+                              onClick={() => openEditEventModal(event)}
+                              className="text-xs text-purple-300 hover:text-white flex items-center gap-1 font-semibold"
+                            >
+                              <Edit3 size={13} />
+                              <span>Edit</span>
+                            </button>
 
-                          <button
-                            onClick={async () => {
-                              if (confirm(`Are you sure you want to delete "${event.title}"?`)) {
-                                await deleteLiveEvent(event.id);
-                                showToast(`Deleted event "${event.title}"`);
-                                loadAllData();
-                              }
-                            }}
-                            className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1 font-semibold"
-                          >
-                            <Trash2 size={13} />
-                            <span>Delete</span>
-                          </button>
+                            <button
+                              onClick={async () => {
+                                if (confirm(`Are you sure you want to delete "${event.title}"?`)) {
+                                  await deleteLiveEvent(event.id);
+                                  showToast(`Deleted event "${event.title}"`);
+                                  loadAllData();
+                                }
+                              }}
+                              className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1 font-semibold"
+                            >
+                              <Trash2 size={13} />
+                              <span>Delete</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* Event RSVPs Full Table */}
               <div className="bg-[#171322] border border-purple-900/40 rounded-2xl p-6 mt-8">
@@ -1504,17 +1589,17 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
                 const newEv = {
                   title: form.title.value,
                   category: form.category.value,
-                  date: form.date.value,
+                  date: eventDisplayDate || formatEventDisplayDate(eventRawDate),
                   time: form.time.value,
                   venueName: form.venueName.value,
                   location: form.location.value,
                   speaker: form.speaker.value,
                   themeVerse: form.themeVerse.value,
-                  imageUrl: form.imageUrl.value || '/assets/indoor_photos/WhatsApp Image 2026-09-01 at 11.13.13 (9).jpeg',
+                  imageUrl: form.imageUrl.value || '/assets/photos/fellowship/fellowship-089.jpg',
                   description: form.description.value,
-                  isUpcoming: true,
+                  isUpcoming: eventIsUpcoming,
                   registrationRequired: true,
-                  rawDate: form.date.value
+                  rawDate: eventRawDate
                 };
 
                 if (editingEvent) {
@@ -1568,14 +1653,36 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-gray-300 mb-1">Date String</label>
+                  <label className="block font-bold text-gray-300 mb-1">Calendar Date</label>
                   <input
-                    name="date"
+                    type="date"
+                    name="rawDate"
                     required
-                    defaultValue={editingEvent?.date || 'Sunday, Sept 28, 2026'}
+                    value={eventRawDate}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEventRawDate(val);
+                      if (val) {
+                        setEventDisplayDate(formatEventDisplayDate(val));
+                      }
+                    }}
                     className="w-full px-3 py-2 rounded-xl bg-black/40 border border-purple-900/60 text-white"
                   />
                 </div>
+                <div>
+                  <label className="block font-bold text-gray-300 mb-1">Display Date Label</label>
+                  <input
+                    name="date"
+                    required
+                    value={eventDisplayDate}
+                    onChange={(e) => setEventDisplayDate(e.target.value)}
+                    placeholder="Sun, Dec 6, 2026"
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-purple-900/60 text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-gray-300 mb-1">Time</label>
                   <input
@@ -1584,6 +1691,17 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
                     defaultValue={editingEvent?.time || '10:00 AM - 1:00 PM'}
                     className="w-full px-3 py-2 rounded-xl bg-black/40 border border-purple-900/60 text-white"
                   />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-300 mb-1">Schedule Status</label>
+                  <select
+                    value={eventIsUpcoming ? 'upcoming' : 'past'}
+                    onChange={(e) => setEventIsUpcoming(e.target.value === 'upcoming')}
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-purple-900/60 text-white"
+                  >
+                    <option value="upcoming">Upcoming (Open for RSVP)</option>
+                    <option value="past">Past / Completed</option>
+                  </select>
                 </div>
               </div>
 
@@ -1612,7 +1730,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
                 <input
                   name="imageUrl"
                   defaultValue={editingEvent?.imageUrl || ''}
-                  placeholder="/assets/photos/fellowship/fellowship-001.jpg"
+                  placeholder="/assets/photos/fellowship/fellowship-089.jpg"
                   className="w-full px-3 py-2 rounded-xl bg-black/40 border border-purple-900/60 text-white"
                 />
               </div>

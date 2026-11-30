@@ -12,11 +12,11 @@ import {
   ChevronDown, 
   Calendar 
 } from 'lucide-react';
-import { Logo } from '../components/brand/Logo';
 import { PageRoute } from '../types';
 import { FAQS_DATA, SOCIAL_MEDIA_CHANNELS } from '../data/mockData';
 import { submitContactInquiry } from '../lib/supabase/database';
 import { SocialPlatformIcon } from '../components/common/SocialPlatformIcon';
+import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
 
 interface AboutPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -54,29 +54,18 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate: _onNavigate, o
   return (
     <div id="about-page-root" className="min-h-screen bg-[#F7F5FA]">
       {/* Hero Header */}
-      <section className="relative py-24 bg-[#17151C] text-white overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <img
-            src="/assets/annual thanks_giving/IMG-20261019-WA0037_d28e05c4.jpg"
-            alt="About Ablaze Victorious Generations"
-            className="w-full h-full object-cover opacity-20"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#17151C] via-[#17151C]/90 to-[#17151C]/70" />
-        </div>
+      <section className="relative min-h-[340px] sm:min-h-[380px] flex items-center justify-center py-16 bg-[#17151C] text-white text-center overflow-hidden">
+        <HeroBackgroundSlideshow />
 
-        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center">
-          <div className="mb-6">
-            <Logo size="2xl" theme="dark" variant="full" />
-          </div>
-
+        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center w-full">
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-[#FBD560] text-xs font-bold uppercase tracking-[0.2em] mb-4">
             <Flame size={14} className="text-[#B5122B]" />
             <span>Faith • Fire • Transformation</span>
           </span>
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold font-['Cinzel'] tracking-tight uppercase">
+          <h1 className="text-3xl sm:text-5xl font-extrabold font-['Cinzel'] tracking-tight uppercase">
             About Ablaze Victorious Generations
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-purple-200/90 max-w-2xl mx-auto font-serif italic">
+          <p className="mt-3 text-base text-gray-300 max-w-2xl mx-auto font-serif italic">
             "Replenish. Refill. Revive."
           </p>
         </div>

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { PageRoute } from '../types';
 import { GALLERY_PHOTOS } from '../data/mockData';
+import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
 
 interface MissionsPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -25,25 +26,18 @@ export const MissionsPage: React.FC<MissionsPageProps> = ({ onNavigate, onOpenGi
   return (
     <div id="missions-page-root" className="min-h-screen bg-[#F7F5FA]">
       {/* Header Banner */}
-      <section className="relative py-24 bg-[#17151C] text-white text-center overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <img
-            src="/assets/crusade_missions/WhatsApp Image 2026-09-01 at 11.04.08.jpeg"
-            alt="Missions & Outreaches across Kenya"
-            className="w-full h-full object-cover opacity-20"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#17151C] via-[#17151C]/90 to-[#17151C]/70" />
-        </div>
+      <section className="relative min-h-[340px] sm:min-h-[380px] flex items-center justify-center py-16 bg-[#17151C] text-white text-center overflow-hidden">
+        <HeroBackgroundSlideshow />
 
-        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-[#FBD560] text-xs font-bold uppercase tracking-[0.2em] mb-4">
             <Globe size={14} />
             <span>Evangelism • Charity • Transformation</span>
           </span>
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold font-['Cinzel'] tracking-tight uppercase">
+          <h1 className="text-3xl sm:text-5xl font-extrabold font-['Cinzel'] tracking-tight uppercase">
             Taking the Gospel Beyond the Walls
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-purple-200/90 max-w-2xl mx-auto">
+          <p className="mt-3 text-base text-gray-300 max-w-2xl mx-auto font-normal leading-relaxed">
             Impacting communities across Kenya and Africa with the authentic, compassionate, and life-changing love of Jesus Christ.
           </p>
         </div>

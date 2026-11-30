@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Calendar, 
   MapPin, 
@@ -6,10 +6,14 @@ import {
   Search, 
   Users, 
   Info, 
-  X 
+  X,
+  ChevronRight
 } from 'lucide-react';
 import { EventItem, PageRoute } from '../types';
 import { EVENTS_DATA } from '../data/mockData';
+import { fetchLiveEvents, subscribeToLiveEvents } from '../lib/supabase/database';
+import { EventCalendarModal } from '../components/events/EventCalendarModal';
+import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
 
 interface EventsPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -20,12 +24,28 @@ export const EventsPage: React.FC<EventsPageProps> = ({
   onNavigate,
   onSelectEventForRSVP
 }) => {
+  const [events, setEvents] = useState<EventItem[]>(EVENTS_DATA);
   const [activeFilter, setActiveFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const [selectedEventDetails, setSelectedEventDetails] = useState<EventItem | null>(null);
+  const [isCalendarOpen, setIsCalendarOpen] = useState<boolean>(false);
 
-  const filteredEvents = EVENTS_DATA.filter((e) => {
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveEvents().then((live) => {
+      if (mounted) setEvents(live);
+    });
+    const unsubscribe = subscribeToLiveEvents((updated) => {
+      if (mounted) setEvents(updated);
+    });
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const filteredEvents = events.filter((e) => {
     const matchesTab = tab === 'upcoming' ? e.isUpcoming : !e.isUpcoming;
     const matchesCategory = activeFilter === 'all' || e.category === activeFilter;
     const matchesSearch = 
@@ -37,23 +57,27 @@ export const EventsPage: React.FC<EventsPageProps> = ({
     return matchesTab && matchesCategory && matchesSearch;
   });
 
-  const upcomingCount = EVENTS_DATA.filter((e) => e.isUpcoming).length;
-  const pastCount = EVENTS_DATA.filter((e) => !e.isUpcoming).length;
-
   return (
     <div id="events-page-root" className="min-h-screen bg-[#F7F5FA]">
       {/* Header Banner */}
-      <section className="relative py-20 bg-[#17151C] text-white text-center overflow-hidden">
+      <section className="relative min-h-[340px] sm:min-h-[380px] flex items-center justify-center py-16 bg-[#17151C] text-white text-center overflow-hidden">
+        <HeroBackgroundSlideshow />
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#B5122B]/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-[#4B3B72]/25 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-[#FBD560] text-xs font-bold uppercase tracking-[0.2em] mb-4 border border-white/10">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
+          <button
+            id="events-hero-calendar-btn"
+            type="button"
+            onClick={() => setIsCalendarOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl bg-white/10 hover:bg-[#FBD560] text-[#FBD560] hover:text-[#17151C] text-xs font-bold uppercase tracking-[0.2em] mb-4 border border-[#FBD560]/35 hover:border-[#FBD560] transition-all cursor-pointer shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBD560]"
+          >
             <Calendar size={14} />
-            <span>Fellowships • Encounters • Missions</span>
-          </span>
+            <span>Calendar</span>
+            <ChevronRight size={14} />
+          </button>
           <h1 className="text-3xl sm:text-5xl font-extrabold font-['Cinzel'] tracking-tight uppercase">
-            Events & Calendar
+            Events
           </h1>
           <p className="mt-3 text-base text-gray-300 max-w-2xl mx-auto font-normal leading-relaxed">
             Explore all upcoming and past worship experiences, mid-week power fellowships, seminars, and community outreaches.
@@ -78,11 +102,6 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                 }`}
               >
                 <span>Upcoming Events</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] ${
-                  tab === 'upcoming' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-700'
-                }`}>
-                  {upcomingCount}
-                </span>
               </button>
 
               <button
@@ -95,11 +114,6 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                 }`}
               >
                 <span>Past Events</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] ${
-                  tab === 'past' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-700'
-                }`}>
-                  {pastCount}
-                </span>
               </button>
             </div>
 
@@ -154,19 +168,47 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           {filteredEvents.length === 0 ? (
             <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 p-8 shadow-sm">
               <Calendar size={48} className="mx-auto text-gray-300 mb-4" />
-              <h3 className="text-lg font-bold text-gray-800 font-['Cinzel']">No Events Found</h3>
-              <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto mb-6">
-                No events match your current filter criteria. Try changing your search keywords or switching category filters.
-              </p>
-              <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setActiveFilter('all');
-                }}
-                className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold uppercase tracking-wider text-gray-800 transition-colors"
-              >
-                Reset Filters
-              </button>
+              {events.length === 0 ? (
+                <>
+                  <h3 className="text-lg font-bold text-gray-800 font-['Cinzel']">No Events Scheduled Yet</h3>
+                  <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto mb-6">
+                    New ministry events, worship encounters, and outreach dates will be posted here soon.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setIsCalendarOpen(true)}
+                      className="px-5 py-2.5 rounded-xl bg-[#B5122B] hover:bg-[#930e22] text-xs font-bold uppercase tracking-wider text-white transition-colors inline-flex items-center gap-2"
+                    >
+                      <Calendar size={14} />
+                      <span>Open Calendar</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('programs')}
+                      className="px-5 py-2.5 rounded-xl bg-[#4B3B72] hover:bg-[#382b57] text-xs font-bold uppercase tracking-wider text-white transition-colors"
+                    >
+                      Explore Our Regular Programmes
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h3 className="text-lg font-bold text-gray-800 font-['Cinzel']">No Events Found</h3>
+                  <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto mb-6">
+                    No events match your current filter criteria. Try changing your search keywords or switching category filters.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setSearchQuery('');
+                      setActiveFilter('all');
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold uppercase tracking-wider text-gray-800 transition-colors"
+                  >
+                    Reset Filters
+                  </button>
+                </>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -393,6 +435,14 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           </div>
         </div>
       )}
+      {/* Real-Time Interactive Calendar Modal */}
+      <EventCalendarModal
+        isOpen={isCalendarOpen}
+        onClose={() => setIsCalendarOpen(false)}
+        events={events}
+        onViewEventDetails={(event) => setSelectedEventDetails(event)}
+        onSelectEventForRSVP={onSelectEventForRSVP}
+      />
     </div>
   );
 };
