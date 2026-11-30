@@ -13,6 +13,7 @@ interface EventPostersSlideshowProps {
   emptyMessage?: string;
   statusBadge?: string;
   statusBadgeClassName?: string;
+  hideHeader?: boolean;
 }
 
 export const EventPostersSlideshow: React.FC<EventPostersSlideshowProps> = ({
@@ -26,6 +27,7 @@ export const EventPostersSlideshow: React.FC<EventPostersSlideshowProps> = ({
   emptyMessage = 'No events scheduled yet.',
   statusBadge,
   statusBadgeClassName = 'bg-emerald-600 text-white',
+  hideHeader = false,
 }) => {
   const count = posters.length;
 
@@ -179,16 +181,18 @@ export const EventPostersSlideshow: React.FC<EventPostersSlideshowProps> = ({
       onMouseLeave={() => setIsPaused(false)}
     >
       {/* Section Heading */}
-      <div className="mb-6 text-center">
-        {eyebrow && (
-          <span className="text-xs font-extrabold tracking-[0.25em] uppercase text-[#B5122B] font-['Outfit'] block mb-1.5">
-            {eyebrow}
-          </span>
-        )}
-        <h2 className={`text-2xl sm:text-3xl font-extrabold font-['Cinzel'] uppercase ${titleClassName}`}>
-          {title}
-        </h2>
-      </div>
+      {!hideHeader && (
+        <div className="mb-6 text-center">
+          {eyebrow && (
+            <span className="text-xs font-extrabold tracking-[0.25em] uppercase text-[#B5122B] font-['Outfit'] block mb-1.5">
+              {eyebrow}
+            </span>
+          )}
+          <h2 className={`text-2xl sm:text-3xl font-extrabold font-['Cinzel'] uppercase ${titleClassName}`}>
+            {title}
+          </h2>
+        </div>
+      )}
 
       {count === 0 ? (
         <div className="text-center py-14 bg-white rounded-3xl border border-gray-100 p-8 shadow-sm">

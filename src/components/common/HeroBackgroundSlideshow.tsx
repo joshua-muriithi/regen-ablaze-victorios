@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
+import { GALLERY_PHOTOS } from '../../data/galleryPhotos';
 
-const HERO_SLIDESHOW_IMAGES = [
+interface HeroPhoto {
+  src: string;
+  alt: string;
+}
+
+const HERO_HIGHLIGHT_IMAGES: HeroPhoto[] = [
   {
     src: '/assets/photos/fellowship/fellowship-091.jpg',
     alt: 'Ablaze Victorious Generation Worship and Prayer',
@@ -27,6 +33,35 @@ const HERO_SLIDESHOW_IMAGES = [
     alt: 'Annual Thanksgiving Sanctuary Celebration',
   },
 ];
+
+const buildHeroSlideshowImages = (): HeroPhoto[] => {
+  const categories = ['worship', 'fellowship', 'mission', 'family'] as const;
+  const buckets = categories.map((cat) =>
+    GALLERY_PHOTOS.filter((p) => p.category === cat).map((p) => ({
+      src: p.imageUrl,
+      alt: p.caption || `Ablaze ${cat} ministry`,
+    }))
+  );
+
+  const interleaved: HeroPhoto[] = [...HERO_HIGHLIGHT_IMAGES];
+  const maxLen = Math.max(...buckets.map((b) => b.length));
+  for (let i = 0; i < maxLen; i++) {
+    for (const bucket of buckets) {
+      if (i < bucket.length) {
+        interleaved.push(bucket[i]);
+      }
+    }
+  }
+
+  const seen = new Set<string>();
+  return interleaved.filter((item) => {
+    if (seen.has(item.src)) return false;
+    seen.add(item.src);
+    return true;
+  });
+};
+
+const HERO_SLIDESHOW_IMAGES: HeroPhoto[] = buildHeroSlideshowImages();
 
 const preloadAndDecode = (src: string): Promise<void> =>
   new Promise((resolve) => {
@@ -75,7 +110,7 @@ export const HeroBackgroundSlideshow: React.FC<HeroBackgroundSlideshowProps> = (
   });
 
   useEffect(() => {
-    HERO_SLIDESHOW_IMAGES.forEach((photo) => {
+    HERO_SLIDESHOW_IMAGES.slice(0, 2).forEach((photo) => {
       void preloadAndDecode(photo.src);
     });
   }, []);
@@ -86,10 +121,12 @@ export const HeroBackgroundSlideshow: React.FC<HeroBackgroundSlideshowProps> = (
 
     const currentIdx = slide.step % HERO_SLIDESHOW_IMAGES.length;
     const nextIdx = (slide.step + 1) % HERO_SLIDESHOW_IMAGES.length;
+    const lookaheadIdx = (slide.step + 2) % HERO_SLIDESHOW_IMAGES.length;
     const currentPhoto = HERO_SLIDESHOW_IMAGES[currentIdx];
     const nextPhoto = HERO_SLIDESHOW_IMAGES[nextIdx];
 
     const readyPromise = preloadAndDecode(nextPhoto.src);
+    void preloadAndDecode(HERO_SLIDESHOW_IMAGES[lookaheadIdx].src);
 
     const advance = () => {
       if (cancelled) return;

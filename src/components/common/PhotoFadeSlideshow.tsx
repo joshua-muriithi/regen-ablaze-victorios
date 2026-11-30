@@ -55,7 +55,7 @@ export const PhotoFadeSlideshow: React.FC<PhotoFadeSlideshowProps> = ({
   const imagesKey = images.join('|');
 
   useEffect(() => {
-    images.forEach((src) => {
+    images.slice(0, 2).forEach((src) => {
       void preloadAndDecode(src);
     });
   }, [imagesKey]);
