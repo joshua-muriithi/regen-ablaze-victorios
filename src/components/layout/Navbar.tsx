@@ -71,7 +71,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'About', page: 'about' },
     { label: 'Programmes', page: 'programs' },
     { label: 'Events', page: 'events' },
-    { label: 'Missions', page: 'missions' },
     { label: 'Media', page: 'media' },
   ];
 

@@ -128,8 +128,6 @@ export const EventPostersSlideshow: React.FC<EventPostersSlideshowProps> = ({
     }
   };
 
-  const currentDisplayIndex = count > 0 ? ((trackIndex % count) + count) % count : 0;
-
   const renderPosterCard = (poster: EventPoster, key: string) => (
     <button
       key={key}
@@ -180,44 +178,16 @@ export const EventPostersSlideshow: React.FC<EventPostersSlideshowProps> = ({
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      {/* Header Row with Arrow Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-        <div>
-          {eyebrow && (
-            <span className="text-xs font-extrabold tracking-[0.25em] uppercase text-[#B5122B] font-['Outfit'] block mb-1.5">
-              {eyebrow}
-            </span>
-          )}
-          <h2 className={`text-2xl sm:text-3xl font-extrabold font-['Cinzel'] uppercase ${titleClassName}`}>
-            {title}
-          </h2>
-        </div>
-
-        {isScrollable && (
-          <div className="flex items-center gap-2.5 self-start sm:self-auto">
-            <span className="text-xs font-semibold text-gray-500 mr-1 tabular-nums">
-              {currentDisplayIndex + 1} / {count}
-            </span>
-            <button
-              id={`${id}-prev-btn`}
-              type="button"
-              onClick={handlePrev}
-              aria-label="Scroll posters left"
-              className="w-10 h-10 rounded-full bg-white hover:bg-[#17151C] text-[#17151C] hover:text-[#FBD560] border border-gray-200 hover:border-[#17151C] shadow-sm transition-all flex items-center justify-center cursor-pointer"
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              id={`${id}-next-btn`}
-              type="button"
-              onClick={handleNext}
-              aria-label="Scroll posters right"
-              className="w-10 h-10 rounded-full bg-white hover:bg-[#B5122B] text-[#17151C] hover:text-white border border-gray-200 hover:border-[#B5122B] shadow-sm transition-all flex items-center justify-center cursor-pointer"
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
+      {/* Section Heading */}
+      <div className="mb-6">
+        {eyebrow && (
+          <span className="text-xs font-extrabold tracking-[0.25em] uppercase text-[#B5122B] font-['Outfit'] block mb-1.5">
+            {eyebrow}
+          </span>
         )}
+        <h2 className={`text-2xl sm:text-3xl font-extrabold font-['Cinzel'] uppercase ${titleClassName}`}>
+          {title}
+        </h2>
       </div>
 
       {count === 0 ? (
@@ -239,22 +209,24 @@ export const EventPostersSlideshow: React.FC<EventPostersSlideshowProps> = ({
       ) : (
         /* Carousel Viewport (Strict overflow-hidden: NO scrollbar) */
         <div className="relative group/carousel">
-          {/* Floating Side Left Arrow */}
+          {/* Floating Side Left Arrow (camouflaged on photo edge) */}
           <button
+            id={`${id}-prev-btn`}
             type="button"
             onClick={handlePrev}
             aria-label="Previous poster"
-            className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/95 hover:bg-[#17151C] text-[#17151C] hover:text-[#FBD560] border border-gray-200/80 shadow-xl backdrop-blur-sm items-center justify-center transition-all cursor-pointer"
+            className="flex absolute left-4 top-[40%] -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/25 hover:bg-black/60 text-white/85 hover:text-white border border-white/15 backdrop-blur-md shadow-lg items-center justify-center transition-all cursor-pointer"
           >
             <ChevronLeft size={20} />
           </button>
 
-          {/* Floating Side Right Arrow */}
+          {/* Floating Side Right Arrow (camouflaged on photo edge) */}
           <button
+            id={`${id}-next-btn`}
             type="button"
             onClick={handleNext}
             aria-label="Next poster"
-            className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/95 hover:bg-[#B5122B] text-[#17151C] hover:text-white border border-gray-200/80 shadow-xl backdrop-blur-sm items-center justify-center transition-all cursor-pointer"
+            className="flex absolute right-4 top-[40%] -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/25 hover:bg-black/60 text-white/85 hover:text-white border border-white/15 backdrop-blur-md shadow-lg items-center justify-center transition-all cursor-pointer"
           >
             <ChevronRight size={20} />
           </button>

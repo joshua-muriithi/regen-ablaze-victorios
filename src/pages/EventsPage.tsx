@@ -113,8 +113,8 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           <h1 className="text-3xl sm:text-5xl font-extrabold font-['Cinzel'] tracking-tight uppercase">
             Events
           </h1>
-          <p className="mt-3 text-base text-gray-300 max-w-2xl mx-auto font-normal leading-relaxed">
-            Explore all upcoming and past worship experiences, mid-week power fellowships, seminars, and community outreaches.
+          <p className="mt-3 text-base text-gray-300 max-w-2xl mx-auto font-normal leading-relaxed uppercase tracking-widest">
+            Explore
           </p>
         </div>
       </section>
@@ -125,7 +125,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           <EventPostersSlideshow
             id="upcoming-events-posters"
             title="Upcoming Events"
-            titleClassName="text-[#B5122B]"
+            titleClassName="inline-block px-5 py-2 rounded-xl bg-[#B5122B] text-white shadow-sm"
             posters={upcomingPosters}
             onSelectPoster={handleSelectPoster}
             emptyMessage="New upcoming events and outreach dates will be posted here soon."
@@ -172,7 +172,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
             <EventPostersSlideshow
               id="past-events-posters"
               title="Past Events"
-              titleClassName="text-[#4B3B72]"
+              titleClassName="inline-block px-5 py-2 rounded-xl bg-[#4B3B72] text-white shadow-sm"
               posters={pastPosters}
               onSelectPoster={handleSelectPoster}
               emptyMessage="No past event posters archived yet."
