@@ -74,10 +74,10 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Main Fixed Navbar with Ultra-Smooth GPU-Accelerated Transition */}
       <header
         id="main-navigation-header"
-        className={`fixed top-0 inset-x-0 z-40 w-full backdrop-blur-md transition-[background-color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`fixed top-0 inset-x-0 z-40 w-full bg-white dark:bg-[#17151C] transition-[box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isScrolled
-            ? 'bg-white/95 dark:bg-[#17151C]/95 shadow-md border-b border-gray-200/70 dark:border-white/10'
-            : 'bg-white dark:bg-[#17151C] border-b border-gray-100 dark:border-white/5'
+            ? 'shadow-md border-b border-gray-200/70 dark:border-white/10'
+            : 'border-b border-gray-100 dark:border-white/5'
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
