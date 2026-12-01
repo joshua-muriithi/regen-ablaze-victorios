@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { PageRoute, EventItem } from './types';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
@@ -62,6 +62,9 @@ export default function App() {
   const [selectedDepartmentForVolunteer, setSelectedDepartmentForVolunteer] = useState<string>('Worship Team');
 
   useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
     const syncRouteFromLocation = () => {
       setCurrentPage(getRouteFromUrl());
     };
@@ -73,14 +76,26 @@ export default function App() {
     };
   }, []);
 
-  // Smooth scroll to top when page changes and keep URL in sync
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    const rafId = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [currentPage]);
+
+  // Navigate cleanly to the top of the target page and keep URL in sync
   const handleNavigate = (page: PageRoute) => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     setCurrentPage(page);
     const targetPath = page === 'home' ? '/' : `/${page}`;
     if (window.location.pathname !== targetPath || window.location.hash || window.location.search) {
       window.history.pushState(null, '', targetPath);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectDepartmentForVolunteer = (deptName: string) => {

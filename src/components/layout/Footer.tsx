@@ -25,7 +25,6 @@ export const Footer: React.FC<FooterProps> = ({
 }) => {
   const handleLinkClick = (page: PageRoute) => {
     onNavigate(page);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (

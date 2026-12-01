@@ -49,9 +49,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   const handleNavClick = (page: PageRoute) => {
-    onNavigate(page);
     setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    onNavigate(page);
   };
 
   const navLinks: { label: string; page: PageRoute }[] = [

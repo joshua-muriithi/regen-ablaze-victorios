@@ -4,7 +4,7 @@ import {
   MapPin, 
   Clock, 
   Sparkles, 
-  ArrowRight, 
+  ChevronRight, 
   CheckCircle2, 
   Music, 
   BookOpen, 
@@ -18,6 +18,8 @@ import { PROGRAMS_DATA, EVENTS_DATA, GALLERY_PHOTOS } from '../data/mockData';
 import { fetchLiveEvents, subscribeToLiveEvents } from '../lib/supabase/database';
 import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlideshow';
 import { PhotoFadeSlideshow } from '../components/common/PhotoFadeSlideshow';
+import { EventCalendarModal } from '../components/events/EventCalendarModal';
+import { EventDetailsModal } from '../components/events/EventDetailsModal';
 
 interface ProgramsPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -31,6 +33,8 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
 }) => {
   const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
   const [events, setEvents] = useState<EventItem[]>(EVENTS_DATA);
+  const [isCalendarOpen, setIsCalendarOpen] = useState<boolean>(false);
+  const [selectedEventDetails, setSelectedEventDetails] = useState<EventItem | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -270,26 +274,40 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
 
       {/* Link to Events Calendar */}
       <section className="py-14 bg-[#F7F5FA] border-t border-gray-200/70">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="p-8 sm:p-10 rounded-3xl bg-[#17151C] text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
-            <div className="space-y-2 text-center md:text-left">
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#FBD560] block">
-                Fellowships • Encounters • Crusades
-              </span>
-              <h3 className="text-2xl sm:text-3xl font-extrabold font-['Cinzel'] uppercase">
-                Looking for Upcoming & Past Dates?
-              </h3>
-              <p className="text-sm text-gray-300 max-w-xl">
-                View our complete church calendar with dates, venues, speakers, and seat registration for upcoming gatherings.
-              </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-[#17151C] text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl border border-white/10">
+            <img
+              src="/assets/events/calendar_bg.jpg"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-45 pointer-events-none select-none"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#17151C]/90 via-[#17151C]/75 to-[#17151C]/85 pointer-events-none" />
+
+            <div className="relative z-10 flex items-center gap-4 text-center md:text-left flex-col sm:flex-row">
+              <div className="w-12 h-12 rounded-2xl bg-[#B5122B] text-white flex items-center justify-center shrink-0 shadow-lg">
+                <Calendar size={22} />
+              </div>
+              <div>
+                <h3 className="text-xl sm:text-2xl font-extrabold font-['Cinzel'] uppercase text-white">
+                  Events Calendar
+                </h3>
+                <p className="text-xs sm:text-sm text-gray-200 mt-1">
+                  See events, date, time and venues here.
+                </p>
+              </div>
             </div>
+
             <button
-              onClick={() => onNavigate('events')}
-              className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#B5122B] to-[#D71935] hover:opacity-95 text-white font-bold text-xs uppercase tracking-wider shadow-lg transition-all flex items-center gap-2 shrink-0"
+              id="programs-calendar-btn"
+              type="button"
+              onClick={() => setIsCalendarOpen(true)}
+              className="relative z-10 px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#B5122B] to-[#D71935] hover:opacity-95 text-white font-bold text-xs uppercase tracking-wider shadow-lg transition-all flex items-center gap-2 shrink-0 cursor-pointer"
             >
               <Calendar size={16} />
-              <span>View Events Calendar</span>
-              <ArrowRight size={15} />
+              <span>Calendar</span>
+              <ChevronRight size={15} />
             </button>
           </div>
         </div>
@@ -425,6 +443,22 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
           </div>
         </div>
       )}
+
+      {/* Event Details Modal */}
+      <EventDetailsModal
+        event={selectedEventDetails}
+        onClose={() => setSelectedEventDetails(null)}
+        onSelectEventForRSVP={onSelectEventForRSVP}
+      />
+
+      {/* Real-Time Interactive Calendar Modal */}
+      <EventCalendarModal
+        isOpen={isCalendarOpen}
+        onClose={() => setIsCalendarOpen(false)}
+        events={events}
+        onViewEventDetails={(event) => setSelectedEventDetails(event)}
+        onSelectEventForRSVP={onSelectEventForRSVP}
+      />
     </div>
   );
 };
