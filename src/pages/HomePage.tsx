@@ -665,7 +665,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </p>
               </div>
               <div className="mt-6 pt-3 border-t border-white/10 text-[11px] text-gray-400 font-semibold uppercase tracking-wider">
-                Campuses, Youth & Communities
+                Campuses, Retreats & Camps
               </div>
             </div>
 
