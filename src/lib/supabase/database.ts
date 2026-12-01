@@ -663,6 +663,16 @@ export function notifyEventsChanged(): void {
   }
 }
 
+const enrichWithPromoVideos = (items: EventItem[]): EventItem[] => {
+  const promoMap = new Map(
+    EVENTS_DATA.filter((e) => e.promoVideoUrl).map((e) => [e.id, e.promoVideoUrl])
+  );
+  return items.map((ev) => ({
+    ...ev,
+    promoVideoUrl: ev.promoVideoUrl || promoMap.get(ev.id),
+  }));
+};
+
 export async function fetchLiveEvents(): Promise<EventItem[]> {
   if (isSupabaseConfigured() && supabase) {
     try {
@@ -685,15 +695,17 @@ export async function fetchLiveEvents(): Promise<EventItem[]> {
           isUpcoming: d.is_upcoming !== undefined ? d.is_upcoming : !d.is_past,
           registrationRequired: d.registration_required !== undefined ? d.registration_required : (d.rsvp_required !== false),
           speaker: d.speaker,
-          themeVerse: d.theme_verse || d.scripture_reference
+          themeVerse: d.theme_verse || d.scripture_reference,
+          promoVideoUrl: d.promo_video_url || d.promoVideoUrl,
         }));
         if (mapped.length > 0) {
-          setLocalStore(LOCAL_STORAGE_KEYS.EVENTS, mapped);
-          return mapped;
+          const enriched = enrichWithPromoVideos(mapped);
+          setLocalStore(LOCAL_STORAGE_KEYS.EVENTS, enriched);
+          return enriched;
         }
         // Check if local store has unpublished/local events, otherwise return EVENTS_DATA
         const local = getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
-        return local.length > 0 ? local : EVENTS_DATA;
+        return enrichWithPromoVideos(local.length > 0 ? local : EVENTS_DATA);
       }
     } catch (err) {
       console.warn('Supabase fetchLiveEvents failed, falling back to local store:', err);
@@ -701,7 +713,7 @@ export async function fetchLiveEvents(): Promise<EventItem[]> {
   }
 
   const local = getLocalStore<EventItem>(LOCAL_STORAGE_KEYS.EVENTS, EVENTS_DATA);
-  return local.length > 0 ? local : EVENTS_DATA;
+  return enrichWithPromoVideos(local.length > 0 ? local : EVENTS_DATA);
 }
 
 export function subscribeToLiveEvents(onUpdate: (events: EventItem[]) => void): () => void {

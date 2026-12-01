@@ -60,6 +60,7 @@ export interface EventItem {
   registrationRequired: boolean;
   speaker?: string;
   themeVerse?: string;
+  promoVideoUrl?: string;
 }
 
 export interface EventPoster {
@@ -71,6 +72,7 @@ export interface EventPoster {
   time: string;
   venue: string;
   imageUrl: string;
+  promoVideoUrl?: string;
 }
 
 export interface MediaItem {

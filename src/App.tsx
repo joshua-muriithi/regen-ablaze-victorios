@@ -4,7 +4,6 @@ import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { GivingModal } from './components/common/GivingModal';
 import { EventRSVPModal } from './components/common/EventRSVPModal';
-import { StaffPortalModal } from './components/admin/StaffPortalModal';
 import { AuthProvider } from './context/AuthContext';
 
 // Pages
@@ -20,16 +19,67 @@ import { GetInvolvedPage } from './pages/GetInvolvedPage';
 import { ContactPage } from './pages/ContactPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
+const VALID_ROUTES: PageRoute[] = [
+  'home',
+  'about',
+  'leadership',
+  'programs',
+  'missions',
+  'departments',
+  'events',
+  'media',
+  'get-involved',
+  'contact',
+  'admin',
+];
+
+const getRouteFromUrl = (): PageRoute => {
+  if (typeof window === 'undefined') return 'home';
+
+  const params = new URLSearchParams(window.location.search);
+  const queryPage = params.get('page')?.toLowerCase() as PageRoute | undefined;
+  if (queryPage && VALID_ROUTES.includes(queryPage)) {
+    return queryPage;
+  }
+
+  const hashSlug = window.location.hash.replace(/^#\/?/, '').replace(/\/+$/, '').toLowerCase() as PageRoute;
+  if (hashSlug && VALID_ROUTES.includes(hashSlug)) {
+    return hashSlug;
+  }
+
+  const pathSlug = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase() as PageRoute;
+  if (pathSlug && VALID_ROUTES.includes(pathSlug)) {
+    return pathSlug;
+  }
+
+  return 'home';
+};
+
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<PageRoute>('home');
+  const [currentPage, setCurrentPage] = useState<PageRoute>(getRouteFromUrl);
   const [isGivingOpen, setIsGivingOpen] = useState(false);
-  const [isStaffPortalOpen, setIsStaffPortalOpen] = useState(false);
   const [selectedEventForRSVP, setSelectedEventForRSVP] = useState<EventItem | null>(null);
   const [selectedDepartmentForVolunteer, setSelectedDepartmentForVolunteer] = useState<string>('Worship Team');
 
-  // Smooth scroll to top when page changes
+  useEffect(() => {
+    const syncRouteFromLocation = () => {
+      setCurrentPage(getRouteFromUrl());
+    };
+    window.addEventListener('popstate', syncRouteFromLocation);
+    window.addEventListener('hashchange', syncRouteFromLocation);
+    return () => {
+      window.removeEventListener('popstate', syncRouteFromLocation);
+      window.removeEventListener('hashchange', syncRouteFromLocation);
+    };
+  }, []);
+
+  // Smooth scroll to top when page changes and keep URL in sync
   const handleNavigate = (page: PageRoute) => {
     setCurrentPage(page);
+    const targetPath = page === 'home' ? '/' : `/${page}`;
+    if (window.location.pathname !== targetPath || window.location.hash || window.location.search) {
+      window.history.pushState(null, '', targetPath);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -37,7 +87,7 @@ export default function App() {
     setSelectedDepartmentForVolunteer(deptName);
   };
 
-  // Full Screen Admin Command Center Mode
+  // Full Screen Admin Command Center Mode (URL-accessed)
   if (currentPage === 'admin') {
     return (
       <AuthProvider>
@@ -54,7 +104,6 @@ export default function App() {
           currentPage={currentPage}
           onNavigate={handleNavigate}
           onOpenGiving={() => setIsGivingOpen(true)}
-          onOpenStaffPortal={() => setIsStaffPortalOpen(true)}
         />
 
         {/* Main Content Router */}
@@ -134,7 +183,6 @@ export default function App() {
         <Footer
           onNavigate={handleNavigate}
           onOpenGiving={() => setIsGivingOpen(true)}
-          onOpenStaffPortal={() => setIsStaffPortalOpen(true)}
         />
 
         {/* Global Modals */}
@@ -147,11 +195,6 @@ export default function App() {
           event={selectedEventForRSVP}
           isOpen={!!selectedEventForRSVP}
           onClose={() => setSelectedEventForRSVP(null)}
-        />
-
-        <StaffPortalModal
-          isOpen={isStaffPortalOpen}
-          onClose={() => setIsStaffPortalOpen(false)}
         />
       </div>
     </AuthProvider>

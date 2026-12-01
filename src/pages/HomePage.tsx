@@ -6,10 +6,8 @@ import {
   ArrowRight, 
   Calendar, 
   MapPin, 
-  Clock, 
   Heart, 
   Users, 
-  Play, 
   Radio, 
   BookOpen, 
   Globe, 
@@ -28,10 +26,10 @@ import {
   EVENTS_DATA, 
   EVENT_POSTERS_DATA,
   PROGRAMS_DATA, 
-  MEDIA_DATA, 
   GALLERY_PHOTOS,
   GIVING_CHANNELS,
-  YOUTUBE_CHANNEL_URL
+  YOUTUBE_CHANNEL_URL,
+  SOCIAL_MEDIA_CHANNELS
 } from '../data/mockData';
 import { fetchLiveEvents, subscribeToLiveEvents } from '../lib/supabase/database';
 import { AblazeFlameIcon } from '../components/brand/Logo';
@@ -39,6 +37,13 @@ import { HeroBackgroundSlideshow } from '../components/common/HeroBackgroundSlid
 import { PhotoFadeSlideshow } from '../components/common/PhotoFadeSlideshow';
 import { EventPostersSlideshow } from '../components/events/EventPostersSlideshow';
 import { EventCalendarModal } from '../components/events/EventCalendarModal';
+import { EventDetailsModal } from '../components/events/EventDetailsModal';
+import { SocialPlatformIcon } from '../components/common/SocialPlatformIcon';
+
+const FACEBOOK_CHANNEL_URL =
+  SOCIAL_MEDIA_CHANNELS.find((s) => s.platform === 'Facebook')?.url ||
+  'https://www.facebook.com/search/top?q=ABLAZ%20VICTORIOUS%20GENERATION';
+const YOUTUBE_LIVE_URL = `${YOUTUBE_CHANNEL_URL}/live`;
 
 interface HomePageProps {
   onNavigate: (page: PageRoute) => void;
@@ -51,11 +56,12 @@ export const HomePage: React.FC<HomePageProps> = ({
   onNavigate,
   onOpenGiving,
   onSelectEventForRSVP,
-  onSelectMediaItem
+  onSelectMediaItem: _onSelectMediaItem
 }) => {
   const [events, setEvents] = useState<EventItem[]>(EVENTS_DATA);
   const [isCalendarOpen, setIsCalendarOpen] = useState<boolean>(false);
   const [selectedEventDetails, setSelectedEventDetails] = useState<EventItem | null>(null);
+  const [isLiveStreamModalOpen, setIsLiveStreamModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
     let mounted = true;
@@ -108,8 +114,6 @@ export const HomePage: React.FC<HomePageProps> = ({
       setSelectedEventDetails(matchedEvent);
     }
   };
-
-  const featuredMedia = MEDIA_DATA.slice(0, 3);
 
   const healingHavenPhotos = useMemo(() => {
     const worshipUrls = GALLERY_PHOTOS.filter((p) => p.category === 'worship').map((p) => p.imageUrl);
@@ -538,7 +542,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <span className="text-xs font-extrabold tracking-[0.25em] uppercase text-[#B5122B] font-['Outfit'] block mb-2">
-              Consistent Spiritual Nourishment
+              Spiritual Nourishment
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold font-['Cinzel'] tracking-tight text-[#17151C] uppercase">
               Our Core Programs
@@ -683,25 +687,25 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </p>
               </div>
               <div className="mt-6 pt-3 border-t border-white/10 text-[11px] text-gray-400 font-semibold uppercase tracking-wider">
-                Urban Altars & Open Praise
+                Street &amp; Word
               </div>
             </div>
 
-            {/* 4. Charity Support */}
+            {/* 4. Charity */}
             <div className="p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-emerald-500 transition-all flex flex-col justify-between group">
               <div>
                 <div className="w-12 h-12 rounded-xl bg-emerald-700 text-white flex items-center justify-center mb-4">
                   <Heart size={22} />
                 </div>
                 <h3 className="text-lg font-bold font-['Cinzel'] uppercase text-white mb-2 group-hover:text-[#FBD560] transition-colors">
-                  Charity Support
+                  Charity
                 </h3>
                 <p className="text-xs text-gray-300 leading-relaxed">
                   "We partner with children's homes to impact children positively through fellowship, food, clothing and other essential support."
                 </p>
               </div>
               <div className="mt-6 pt-3 border-t border-white/10 text-[11px] text-gray-400 font-semibold uppercase tracking-wider">
-                Children's Homes & Welfare
+                Orphans &amp; Needy
               </div>
             </div>
           </div>
@@ -719,106 +723,48 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* =========================================================================
-          9. LATEST MEDIA & SERMONS
+          9. STREAM & CHANNELS BOX
           ========================================================================= */}
-      <section id="media-preview-section" className="py-20 bg-white">
+      <section id="media-preview-section" className="py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
-            <div>
-              <span className="text-xs font-extrabold tracking-[0.25em] uppercase text-[#B5122B] font-['Outfit'] block mb-2">
-                Watch & Listen
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold font-['Cinzel'] tracking-tight text-[#17151C] uppercase">
-                Latest Media & Worship
-              </h2>
-            </div>
+          <div className="relative overflow-hidden p-7 sm:p-10 rounded-3xl bg-gradient-to-br from-[#17151C] via-[#1E1929] to-[#141219] border border-white/10 shadow-2xl">
+            <div className="absolute -top-20 -left-16 w-64 h-64 bg-[#B5122B]/20 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-20 right-1/4 w-72 h-72 bg-[#1877F2]/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -top-16 -right-12 w-56 h-56 bg-[#D6A72C]/15 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="relative z-10 flex flex-wrap items-center justify-center gap-4 sm:gap-5">
               <a
+                id="home-media-youtube-btn"
                 href={YOUTUBE_CHANNEL_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#B5122B] hover:bg-[#D71935] text-white text-xs font-bold uppercase tracking-wider transition-colors shadow-sm"
+                className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-[#B5122B] to-[#E61E38] hover:brightness-110 text-white text-xs sm:text-sm font-bold uppercase tracking-wider shadow-xl shadow-red-950/50 border border-white/15 transition-all hover:-translate-y-0.5 cursor-pointer min-w-[175px]"
               >
-                <span>YouTube Channel</span>
-                <ExternalLink size={14} />
+                <SocialPlatformIcon platform="YouTube" size={18} />
+                <span>YouTube</span>
+              </a>
+
+              <a
+                id="home-media-facebook-btn"
+                href={FACEBOOK_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-[#1877F2] to-[#2B86FF] hover:brightness-110 text-white text-xs sm:text-sm font-bold uppercase tracking-wider shadow-xl shadow-blue-950/50 border border-white/15 transition-all hover:-translate-y-0.5 cursor-pointer min-w-[175px]"
+              >
+                <SocialPlatformIcon platform="Facebook" size={18} />
+                <span>Facebook</span>
               </a>
 
               <button
-                onClick={() => onNavigate('media')}
-                className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4B3B72] hover:text-[#B5122B] transition-colors"
+                id="home-media-livestream-btn"
+                type="button"
+                onClick={() => setIsLiveStreamModalOpen(true)}
+                className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-[#D6A72C] via-[#FBD560] to-[#D6A72C] hover:brightness-105 text-[#17151C] text-xs sm:text-sm font-extrabold uppercase tracking-wider shadow-xl shadow-amber-950/40 border border-amber-200/40 transition-all hover:-translate-y-0.5 cursor-pointer min-w-[175px]"
               >
-                <span>Explore</span>
-                <ArrowRight size={16} />
+                <Radio size={18} />
+                <span>Live Stream</span>
               </button>
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {featuredMedia.map((media) => (
-              <div
-                key={media.id}
-                className="rounded-2xl bg-[#F7F5FA] border border-gray-100 overflow-hidden shadow-sm hover:shadow-xl transition-all flex flex-col justify-between group"
-              >
-                <div>
-                  <a
-                    href={media.youtubeId ? `https://www.youtube.com/watch?v=${media.youtubeId}` : YOUTUBE_CHANNEL_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="relative h-48 overflow-hidden block bg-black"
-                  >
-                    <img
-                      src={media.thumbnailUrl}
-                      alt={media.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                      <div className="w-12 h-12 rounded-full bg-[#B5122B] text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                        <Play size={20} className="ml-1 fill-white" />
-                      </div>
-                    </div>
-                    <div className="absolute bottom-2 right-2 px-2 py-1 rounded bg-black/80 text-white text-[10px] font-mono">
-                      {media.duration}
-                    </div>
-                  </a>
-
-                  <div className="p-5">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">
-                      <span className="text-[#B5122B]">{media.category}</span>
-                      <span>{media.date}</span>
-                    </div>
-
-                    <h3 className="text-base font-bold font-['Cinzel'] text-[#17151C] line-clamp-2 leading-snug mb-2 group-hover:text-[#B5122B] transition-colors">
-                      {media.title}
-                    </h3>
-
-                    <p className="text-xs text-gray-600 line-clamp-2">
-                      {media.description}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-5 pt-0 flex items-center gap-2">
-                  {media.youtubeId ? (
-                    <a
-                      href={`https://www.youtube.com/watch?v=${media.youtubeId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 py-2.5 rounded-xl bg-white border border-gray-200 text-xs font-bold uppercase tracking-wider text-gray-800 hover:bg-[#B5122B] hover:text-white hover:border-[#B5122B] transition-colors text-center"
-                    >
-                      Watch
-                    </a>
-                  ) : (
-                    <button
-                      onClick={() => onNavigate('media')}
-                      className="flex-1 py-2.5 rounded-xl bg-white border border-gray-200 text-xs font-bold uppercase tracking-wider text-gray-800 hover:bg-[#B5122B] hover:text-white hover:border-[#B5122B] transition-colors"
-                    >
-                      Watch / Listen Now
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       </section>
@@ -830,11 +776,11 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-[#FBD560] text-xs font-bold uppercase tracking-[0.2em]">
             <Users size={16} />
-            <span>Join the Workforce</span>
+            <span>Join Us</span>
           </div>
 
           <h2 className="text-3xl sm:text-5xl font-extrabold font-['Cinzel'] tracking-tight uppercase leading-tight">
-            "There is a Place for You to Serve."
+            "There is Room for You to Serve."
           </h2>
 
           <p className="text-base sm:text-lg text-purple-100/90 max-w-2xl mx-auto leading-relaxed">
@@ -848,34 +794,30 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="px-8 py-4 rounded-xl bg-[#D6A72C] hover:bg-[#e0b439] text-[#17151C] font-extrabold text-xs uppercase tracking-widest font-['Outfit'] shadow-xl transition-all flex items-center gap-2"
             >
               <Sparkles size={16} />
-              <span>Apply to Volunteer Now</span>
+              <span>Volunteer Now</span>
             </button>
 
             <button
               onClick={() => onNavigate('departments')}
               className="px-8 py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-widest font-['Outfit'] border border-white/25 transition-all"
             >
-              <span>Explore All 8 Departments</span>
+              <span>Explore Departments</span>
             </button>
           </div>
         </div>
       </section>
 
       {/* =========================================================================
-          11. SUPPORT THE MISSION (M-PESA GIVING CALLOUT)
+          11. SUPPORT THE VISION (M-PESA GIVING CALLOUT)
           ========================================================================= */}
       <section id="giving-callout-section" className="py-16 bg-[#F7F5FA] border-t border-gray-200/60">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <span className="text-xs font-extrabold uppercase tracking-widest text-[#B5122B] font-['Outfit'] block">
-            Kingdom Stewardship
-          </span>
-
           <h3 className="text-2xl sm:text-3xl font-bold font-['Cinzel'] text-[#17151C] uppercase">
-            Support the Mission & Outreaches
+            Support the Vision
           </h3>
 
           <p className="text-sm text-gray-600 max-w-xl mx-auto leading-relaxed">
-            "Your support helps us reach communities, support children, serve those in need, and spread the Gospel across Kenya and beyond."
+            "Your financial and moral support is welcomed to help us reach communities, support orphaned children, serve those in need, and spread the Gospel across Kenya and beyond."
           </p>
 
           <div className="pt-4 flex justify-center">
@@ -891,131 +833,12 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* Event Details Modal */}
-      {selectedEventDetails && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto"
-          onClick={() => setSelectedEventDetails(null)}
-        >
-          <div
-            className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100 my-8"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="relative h-72 sm:h-80 bg-[#17151C]">
-              <img
-                src={selectedEventDetails.imageUrl}
-                alt={selectedEventDetails.title}
-                className="w-full h-full object-contain"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
-
-              <button
-                type="button"
-                onClick={() => setSelectedEventDetails(null)}
-                className="absolute top-4 right-4 p-2 rounded-full bg-black/50 text-white hover:bg-black/70 transition-colors cursor-pointer"
-                aria-label="Close"
-              >
-                <X size={18} />
-              </button>
-
-              <div className="absolute top-4 left-4">
-                <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-[#17151C] text-[#FBD560] border border-white/20">
-                  {selectedEventDetails.category}
-                </span>
-              </div>
-
-              <div className="absolute bottom-4 left-6 right-6 text-white">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#FBD560] mb-1 font-['Outfit']">
-                  <Calendar size={14} />
-                  <span>{selectedEventDetails.date}</span>
-                </div>
-                <h3 className="text-xl sm:text-2xl font-extrabold font-['Cinzel'] uppercase leading-snug">
-                  {selectedEventDetails.title}
-                </h3>
-              </div>
-            </div>
-
-            <div className="p-6 sm:p-8 space-y-6 max-h-[60vh] overflow-y-auto">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-[#F7F5FA] border border-gray-200/80 text-xs">
-                <div className="flex items-start gap-2.5">
-                  <Clock size={16} className="text-[#D6A72C] shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-bold text-gray-900 block uppercase tracking-wider text-[10px]">Time:</span>
-                    <span className="text-gray-700">{selectedEventDetails.time}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <MapPin size={16} className="text-[#B5122B] shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-bold text-gray-900 block uppercase tracking-wider text-[10px]">Venue:</span>
-                    <span className="text-gray-700">{selectedEventDetails.venueName}</span>
-                  </div>
-                </div>
-
-                {selectedEventDetails.speaker && (
-                  <div className="flex items-start gap-2.5 sm:col-span-2 pt-2 border-t border-gray-200/60">
-                    <Users size={16} className="text-[#4B3B72] shrink-0 mt-0.5" />
-                    <div>
-                      <span className="font-bold text-gray-900 block uppercase tracking-wider text-[10px]">Guest / Host Speaker:</span>
-                      <span className="text-gray-800 font-medium">{selectedEventDetails.speaker}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {selectedEventDetails.themeVerse && (
-                <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/60 text-xs">
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#B48218] block mb-1">
-                    Scripture Anchor:
-                  </span>
-                  <p className="italic font-serif text-gray-800 text-sm">
-                    "{selectedEventDetails.themeVerse}"
-                  </p>
-                </div>
-              )}
-
-              <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2 font-['Outfit']">
-                  About This Event:
-                </h4>
-                <p className="text-sm text-gray-700 leading-relaxed">
-                  {selectedEventDetails.description}
-                </p>
-              </div>
-            </div>
-
-            <div className="p-6 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => setSelectedEventDetails(null)}
-                className="px-5 py-2.5 rounded-xl border border-gray-200 text-xs font-bold uppercase tracking-wider text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
-              >
-                Close
-              </button>
-
-              {selectedEventDetails.isUpcoming ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const evt = selectedEventDetails;
-                    setSelectedEventDetails(null);
-                    onSelectEventForRSVP(evt);
-                  }}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#B5122B] to-[#D71935] hover:opacity-95 text-white text-xs font-bold uppercase tracking-wider shadow-md transition-all flex items-center gap-2 cursor-pointer"
-                >
-                  <Users size={14} />
-                  <span>Reserve Seat</span>
-                </button>
-              ) : (
-                <span className="text-xs text-gray-500 italic">
-                  This event took place in the past.
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Event Details Modal (with 6s flyer-to-promo-video preview) */}
+      <EventDetailsModal
+        event={selectedEventDetails}
+        onClose={() => setSelectedEventDetails(null)}
+        onSelectEventForRSVP={onSelectEventForRSVP}
+      />
 
       {/* Real-Time Interactive Calendar Modal */}
       <EventCalendarModal
@@ -1025,6 +848,69 @@ export const HomePage: React.FC<HomePageProps> = ({
         onViewEventDetails={(event) => setSelectedEventDetails(event)}
         onSelectEventForRSVP={onSelectEventForRSVP}
       />
+
+      {/* Live Stream Chooser Modal (Links to YouTube Live & Facebook Live) */}
+      {isLiveStreamModalOpen && (
+        <div
+          id="home-live-stream-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+          onClick={() => setIsLiveStreamModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-3xl bg-[#17151C] text-white border border-white/15 p-6 sm:p-8 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="absolute -top-16 -right-16 w-48 h-48 bg-[#D6A72C]/15 rounded-full blur-3xl pointer-events-none" />
+
+            <div className="relative z-10 flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FBD560] animate-pulse" />
+                <h3 className="text-lg font-extrabold font-['Cinzel'] uppercase text-[#FBD560]">
+                  Live Stream
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsLiveStreamModalOpen(false)}
+                aria-label="Close live stream options"
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="relative z-10 flex flex-col gap-3.5">
+              <a
+                href={YOUTUBE_LIVE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsLiveStreamModalOpen(false)}
+                className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-[#B5122B] to-[#E61E38] hover:brightness-110 text-white text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-between shadow-lg transition-all"
+              >
+                <span className="flex items-center gap-3">
+                  <SocialPlatformIcon platform="YouTube" size={20} />
+                  <span>YouTube Live Stream</span>
+                </span>
+                <ExternalLink size={16} />
+              </a>
+
+              <a
+                href={FACEBOOK_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsLiveStreamModalOpen(false)}
+                className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-[#1877F2] to-[#2B86FF] hover:brightness-110 text-white text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-between shadow-lg transition-all"
+              >
+                <span className="flex items-center gap-3">
+                  <SocialPlatformIcon platform="Facebook" size={20} />
+                  <span>Facebook Live Stream</span>
+                </span>
+                <ExternalLink size={16} />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

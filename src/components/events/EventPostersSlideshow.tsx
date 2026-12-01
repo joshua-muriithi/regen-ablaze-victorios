@@ -1,6 +1,177 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Image as ImageIcon, MapPin, Volume2, VolumeX } from 'lucide-react';
 import { EventPoster } from '../../types';
+
+interface PosterCardProps {
+  poster: EventPoster;
+  statusBadge?: string;
+  statusBadgeClassName: string;
+  onSelectPoster?: (poster: EventPoster) => void;
+}
+
+const PosterCard: React.FC<PosterCardProps> = ({
+  poster,
+  statusBadge,
+  statusBadgeClassName,
+  onSelectPoster,
+}) => {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [hasEnteredView, setHasEnteredView] = useState(false);
+  const [showPromoVideo, setShowPromoVideo] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+
+  useEffect(() => {
+    setHasEnteredView(false);
+    setShowPromoVideo(false);
+
+    if (!poster.promoVideoUrl || !cardRef.current) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setHasEnteredView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35 }
+    );
+
+    observer.observe(cardRef.current);
+    return () => observer.disconnect();
+  }, [poster.id, poster.promoVideoUrl]);
+
+  useEffect(() => {
+    if (!hasEnteredView || !poster.promoVideoUrl) return;
+    const timer = window.setTimeout(() => {
+      setShowPromoVideo(true);
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [hasEnteredView, poster.promoVideoUrl]);
+
+  useEffect(() => {
+    if (!showPromoVideo || !videoRef.current) return;
+    videoRef.current.muted = isMuted;
+    void videoRef.current.play().catch(() => {});
+  }, [showPromoVideo, isMuted]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelectPoster?.(poster);
+    }
+  };
+
+  const toggleMute = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    if (videoRef.current) {
+      videoRef.current.muted = nextMuted;
+    }
+  };
+
+  const toggleFlyerView = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setShowPromoVideo((prev) => !prev);
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelectPoster && onSelectPoster(poster)}
+      onKeyDown={handleKeyDown}
+      className="w-full text-left rounded-2xl bg-white border border-gray-200/80 overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 group/card flex flex-col cursor-pointer"
+    >
+      <div className="relative w-full aspect-[4/5] bg-[#17151C] overflow-hidden">
+        {showPromoVideo && poster.promoVideoUrl ? (
+          <video
+            ref={videoRef}
+            src={poster.promoVideoUrl}
+            poster={poster.imageUrl}
+            autoPlay
+            muted={isMuted}
+            loop
+            playsInline
+            className="w-full h-full object-contain bg-[#17151C]"
+          />
+        ) : (
+          <img
+            src={poster.imageUrl}
+            alt={`${poster.title} (${poster.date})`}
+            loading="eager"
+            decoding="async"
+            className="w-full h-full object-contain group-hover/card:scale-[1.03] transition-transform duration-500"
+          />
+        )}
+
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 via-black/20 to-transparent pointer-events-none" />
+
+        {statusBadge && (
+          <div
+            className={`absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-md ${statusBadgeClassName}`}
+          >
+            {statusBadge}
+          </div>
+        )}
+
+        {poster.promoVideoUrl && showPromoVideo && (
+          <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 z-10">
+            <button
+              type="button"
+              onClick={toggleFlyerView}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#17151C]/85 hover:bg-[#17151C] text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm border border-white/15 cursor-pointer"
+              aria-label="Show event flyer"
+            >
+              <ImageIcon size={11} className="text-[#FBD560]" />
+              <span>Flyer</span>
+            </button>
+          </div>
+        )}
+
+        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#17151C]/90 text-[#FBD560] text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm">
+            <Calendar size={11} />
+            <span>{poster.date}</span>
+          </span>
+
+          {poster.promoVideoUrl && showPromoVideo && (
+            <button
+              type="button"
+              onClick={toggleMute}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#17151C]/90 hover:bg-black text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm border border-white/15 cursor-pointer z-10"
+              aria-label={isMuted ? 'Unmute promo video' : 'Mute promo video'}
+            >
+              {isMuted ? (
+                <>
+                  <VolumeX size={11} className="text-[#FBD560]" />
+                  <span>Unmute</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 size={11} className="text-[#FBD560]" />
+                  <span>Sound</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="p-3.5 w-full">
+        <h3 className="text-xs sm:text-sm font-bold font-['Cinzel'] text-[#17151C] line-clamp-1 group-hover/card:text-[#B5122B] transition-colors">
+          {poster.title}
+        </h3>
+        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-gray-500">
+          <MapPin size={11} className="text-[#B5122B] shrink-0" />
+          <span className="truncate">{poster.venue}</span>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 interface EventPostersSlideshowProps {
   id?: string;
@@ -131,46 +302,13 @@ export const EventPostersSlideshow: React.FC<EventPostersSlideshowProps> = ({
   };
 
   const renderPosterCard = (poster: EventPoster, key: string) => (
-    <button
+    <PosterCard
       key={key}
-      type="button"
-      onClick={() => onSelectPoster && onSelectPoster(poster)}
-      className="w-full text-left rounded-2xl bg-white border border-gray-200/80 overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 group/card flex flex-col cursor-pointer"
-    >
-      <div className="relative w-full aspect-[4/5] bg-[#17151C] overflow-hidden">
-        <img
-          src={poster.imageUrl}
-          alt={`${poster.title} (${poster.date})`}
-          loading="eager"
-          decoding="async"
-          className="w-full h-full object-contain group-hover/card:scale-[1.03] transition-transform duration-500"
-        />
-        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 via-black/20 to-transparent pointer-events-none" />
-        {statusBadge && (
-          <div
-            className={`absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-md ${statusBadgeClassName}`}
-          >
-            {statusBadge}
-          </div>
-        )}
-        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#17151C]/90 text-[#FBD560] text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm">
-            <Calendar size={11} />
-            <span>{poster.date}</span>
-          </span>
-        </div>
-      </div>
-
-      <div className="p-3.5 w-full">
-        <h3 className="text-xs sm:text-sm font-bold font-['Cinzel'] text-[#17151C] line-clamp-1 group-hover/card:text-[#B5122B] transition-colors">
-          {poster.title}
-        </h3>
-        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-gray-500">
-          <MapPin size={11} className="text-[#B5122B] shrink-0" />
-          <span className="truncate">{poster.venue}</span>
-        </div>
-      </div>
-    </button>
+      poster={poster}
+      statusBadge={statusBadge}
+      statusBadgeClassName={statusBadgeClassName}
+      onSelectPoster={onSelectPoster}
+    />
   );
 
   return (

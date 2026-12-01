@@ -7,8 +7,7 @@ import {
   Flame, 
   ArrowUpRight, 
   Smartphone, 
-  Sparkles,
-  ShieldCheck
+  Sparkles
 } from 'lucide-react';
 import { Logo } from '../brand/Logo';
 import { PageRoute } from '../../types';
@@ -18,13 +17,11 @@ import { SocialPlatformIcon } from '../common/SocialPlatformIcon';
 interface FooterProps {
   onNavigate: (page: PageRoute) => void;
   onOpenGiving: () => void;
-  onOpenStaffPortal?: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ 
   onNavigate, 
-  onOpenGiving,
-  onOpenStaffPortal
+  onOpenGiving
 }) => {
   const handleLinkClick = (page: PageRoute) => {
     onNavigate(page);
@@ -43,13 +40,13 @@ export const Footer: React.FC<FooterProps> = ({
           <div className="space-y-2 text-center md:text-left">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#FBD560] text-xs font-bold uppercase tracking-widest">
               <Sparkles size={14} />
-              <span>Partner With God's Fire</span>
+              <span>Partner With God</span>
             </div>
             <h3 className="text-2xl sm:text-3xl font-bold font-['Cinzel'] tracking-wide">
               Setting Lives, Homes & Generations Ablaze
             </h3>
             <p className="text-sm text-purple-100/80 max-w-xl">
-              Join us in spreading the Gospel through crusades, church services, youth outreach, and charity across Kenya and Africa.
+              Join us in spreading the Gospel through evangelistic crusades, church services, charity, street worship, youth outreach and evangelistic missions in communities across Kenya, to nations of the world.
             </p>
           </div>
 
@@ -65,7 +62,7 @@ export const Footer: React.FC<FooterProps> = ({
               onClick={() => handleLinkClick('get-involved')}
               className="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-wider border border-white/30 transition-all flex items-center gap-2"
             >
-              <span>Join As Volunteer</span>
+              <span>Volunteer</span>
               <ArrowUpRight size={16} />
             </button>
           </div>
@@ -227,24 +224,6 @@ export const Footer: React.FC<FooterProps> = ({
             <span className="text-gray-400">
               Kenya & Worldwide Missions
             </span>
-            <button
-              onClick={() => handleLinkClick('admin')}
-              className="text-purple-300 hover:text-white transition-colors flex items-center gap-1 font-semibold"
-            >
-              <ShieldCheck size={13} className="text-[#D6A72C]" />
-              <span>Admin Command Center</span>
-            </button>
-            {onOpenStaffPortal && (
-              <>
-                <span className="text-gray-700">|</span>
-                <button
-                  onClick={onOpenStaffPortal}
-                  className="text-gray-500 hover:text-[#FBD560] transition-colors underline decoration-dotted underline-offset-2"
-                >
-                  Quick DB Portal
-                </button>
-              </>
-            )}
           </div>
         </div>
       </div>

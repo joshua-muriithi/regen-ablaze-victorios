@@ -4,15 +4,7 @@ import {
   Menu, 
   X, 
   Heart, 
-  Sparkles, 
-  ChevronDown, 
-  Flame, 
-  Users, 
-  Calendar, 
-  Film, 
-  Compass, 
-  Info, 
-  ShieldCheck 
+  Sparkles
 } from 'lucide-react';
 import { Logo } from '../brand/Logo';
 import { PageRoute } from '../../types';
@@ -21,18 +13,15 @@ interface NavbarProps {
   currentPage: PageRoute;
   onNavigate: (page: PageRoute) => void;
   onOpenGiving: () => void;
-  onOpenStaffPortal?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   currentPage,
   onNavigate,
   onOpenGiving,
-  onOpenStaffPortal
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [moreDropdownOpen, setMoreDropdownOpen] = useState(false);
 
   useEffect(() => {
     let ticking = false;
@@ -62,7 +51,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handleNavClick = (page: PageRoute) => {
     onNavigate(page);
     setMobileMenuOpen(false);
-    setMoreDropdownOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -72,11 +60,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'Programmes', page: 'programs' },
     { label: 'Events', page: 'events' },
     { label: 'Media', page: 'media' },
-  ];
-
-  const moreLinks: { label: string; page: PageRoute; icon: any; desc: string }[] = [
-    { label: 'Our Leadership', page: 'leadership', icon: Users, desc: 'Serving with vision and integrity' },
-    { label: 'Departments', page: 'departments', icon: ShieldCheck, desc: 'Explore the 8 ministry operational wings' },
+    { label: 'Leadership', page: 'leadership' },
+    { label: 'Departments', page: 'departments' },
   ];
 
   return (
@@ -118,7 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             {/* Desktop Navigation Links */}
-            <nav className="hidden lg:flex items-center space-x-1 xl:space-x-2">
+            <nav className="hidden lg:flex items-center space-x-0.5 xl:space-x-1.5">
               {navLinks.map((link) => {
                 const isActive = currentPage === link.page;
                 return (
@@ -126,7 +111,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     key={link.page}
                     id={`nav-link-${link.page}`}
                     onClick={() => handleNavClick(link.page)}
-                    className={`relative px-3 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg transition-all ${
+                    className={`relative px-2.5 xl:px-3 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
                       isActive
                         ? 'text-[#B5122B] dark:text-red-400 font-bold'
                         : 'text-gray-700 dark:text-gray-200 hover:text-[#B5122B] hover:bg-gray-50 dark:hover:bg-white/5'
@@ -143,59 +128,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </button>
                 );
               })}
-
-              {/* More Dropdown (Leadership, Departments) */}
-              <div className="relative">
-                <button
-                  id="nav-more-dropdown-btn"
-                  onClick={() => setMoreDropdownOpen(!moreDropdownOpen)}
-                  onBlur={() => setTimeout(() => setMoreDropdownOpen(false), 200)}
-                  className={`flex items-center gap-1 px-3 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg transition-all ${
-                    ['leadership', 'departments'].includes(currentPage)
-                      ? 'text-[#B5122B] font-bold'
-                      : 'text-gray-700 dark:text-gray-200 hover:text-[#B5122B] hover:bg-gray-50 dark:hover:bg-white/5'
-                  }`}
-                >
-                  <span>More</span>
-                  <ChevronDown size={14} className={`transition-transform duration-200 ${moreDropdownOpen ? 'rotate-180' : ''}`} />
-                </button>
-
-                <AnimatePresence>
-                  {moreDropdownOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-[#1C1A24] shadow-2xl border border-gray-100 dark:border-white/10 p-2 z-50"
-                    >
-                      {moreLinks.map((item) => {
-                        const Icon = item.icon;
-                        const isSubActive = currentPage === item.page;
-                        return (
-                          <button
-                            key={item.page}
-                            onClick={() => handleNavClick(item.page)}
-                            className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-colors ${
-                              isSubActive
-                                ? 'bg-red-50 dark:bg-red-950/30 text-[#B5122B]'
-                                : 'hover:bg-gray-50 dark:hover:bg-white/5 text-gray-800 dark:text-gray-200'
-                            }`}
-                          >
-                            <div className="p-2 rounded-lg bg-gray-100 dark:bg-white/10 text-[#B5122B] shrink-0 mt-0.5">
-                              <Icon size={16} />
-                            </div>
-                            <div>
-                              <div className="text-xs font-bold uppercase tracking-wider">{item.label}</div>
-                              <div className="text-[11px] text-gray-500 dark:text-gray-400 leading-tight mt-0.5">{item.desc}</div>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
             </nav>
 
             {/* Right CTA: Giving */}
@@ -203,7 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 id="navbar-give-btn"
                 onClick={onOpenGiving}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-[#4B3B72] dark:text-purple-200 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/50 border border-purple-200/60 dark:border-purple-800/40 transition-all shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-[#4B3B72] dark:text-purple-200 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/50 border border-purple-200/60 dark:border-purple-800/40 transition-all shadow-sm cursor-pointer"
               >
                 <Heart size={14} className="text-[#B5122B] fill-[#B5122B]" />
                 <span>Give / Support</span>
@@ -247,11 +179,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <div className="flex flex-col space-y-1">
-
-              <div className="text-[10px] font-bold uppercase tracking-widest text-gray-400 px-3 pb-1">
-                Main Menu
-              </div>
-
               {navLinks.map((link) => {
                 const isActive = currentPage === link.page;
                 return (
@@ -270,29 +197,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 );
               })}
 
-              <div className="pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-gray-400 px-3">
-                Organization & Ministry
-              </div>
-
-              {moreLinks.map((item) => {
-                const Icon = item.icon;
-                const isActive = currentPage === item.page;
-                return (
-                  <button
-                    key={item.page}
-                    onClick={() => handleNavClick(item.page)}
-                    className={`w-full text-left px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-3 transition-colors ${
-                      isActive
-                        ? 'bg-purple-50 dark:bg-purple-950/40 text-[#4B3B72] dark:text-purple-300 font-bold'
-                        : 'text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5'
-                    }`}
-                  >
-                    <Icon size={18} className="text-[#B5122B]" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-
               {/* Mobile CTA Buttons */}
               <div className="pt-6 space-y-3">
                 <button
@@ -303,7 +207,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="w-full py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-[#4B3B72] dark:text-purple-200 bg-purple-50 dark:bg-purple-950/50 border border-purple-200/80 flex items-center justify-center gap-2"
                 >
                   <Heart size={16} className="text-[#B5122B] fill-[#B5122B]" />
-                  <span>Support The Mission (M-Pesa / Bank)</span>
+                  <span>Support (M-Pesa / Bank)</span>
                 </button>
 
                 <button
@@ -311,15 +215,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="w-full py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-gradient-to-r from-[#B5122B] via-[#D71935] to-[#B5122B] flex items-center justify-center gap-2 shadow-lg shadow-red-900/20"
                 >
                   <Sparkles size={16} className="text-[#FBD560]" />
-                  <span>Volunteer / Get Involved</span>
-                </button>
-
-                <button
-                  onClick={() => handleNavClick('admin')}
-                  className="w-full py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-purple-300 bg-purple-950/60 border border-purple-800/40 flex items-center justify-center gap-2"
-                >
-                  <ShieldCheck size={15} className="text-[#D6A72C]" />
-                  <span>Admin & Staff Command Center</span>
+                  <span>Get Involved</span>
                 </button>
               </div>
 

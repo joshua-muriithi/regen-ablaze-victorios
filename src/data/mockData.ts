@@ -54,7 +54,7 @@ export const DEPARTMENT_LEADERS_DATA: Leader[] = [
     id: 'dept-leader-1',
     name: 'Carolyne Wanjiku Njunge',
     position: 'Head of Protocols',
-    photoUrl: '',
+    photoUrl: '/assets/department_leaders/carolyne_wanjiku.jpeg',
   },
   {
     id: 'dept-leader-2',
@@ -596,6 +596,7 @@ export const EVENT_POSTERS_DATA: EventPoster[] = [
     time: '10:00 AM Prompt',
     venue: 'Radisson Blu Upperhill, Nairobi',
     imageUrl: '/assets/events/2026-12-05_annual_thanksgiving_10th_anniversary.jpeg',
+    promoVideoUrl: '/assets/events/2026-12-05_thanksgiving_promo.mp4',
   },
 ];
 
@@ -1008,6 +1009,7 @@ export const EVENTS_DATA: EventItem[] = [
     venueName: 'Radisson Blu Upperhill',
     description: 'Celebrating 10 Years of God\'s Faithfulness! Join us for our Annual Thanksgiving & 10th Anniversary Celebration. Dress Code: Dress Your Best (Fascinators for Ladies). Registration: Ksh 6,000 via Paybill 247247, Acc: 0792 816 300 (Deadline: 1st December).',
     imageUrl: '/assets/events/2026-12-05_annual_thanksgiving_10th_anniversary.jpeg',
+    promoVideoUrl: '/assets/events/2026-12-05_thanksgiving_promo.mp4',
     isUpcoming: true,
     registrationRequired: true,
     speaker: 'Host: Min. Fraciah Njoki',

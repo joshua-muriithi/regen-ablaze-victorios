@@ -95,7 +95,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
                     <div>
                       <span className="text-[10px] uppercase font-bold text-gray-400 block">Main Gathering Center:</span>
                       <span className="font-semibold text-gray-900">Ablaze Victorious Generations Center, Nairobi, Kenya</span>
-                      <p className="text-xs text-gray-500 mt-0.5">Off Thika Superhighway / CBD Hub, Nairobi</p>
+                      <p className="text-xs text-gray-500 mt-0.5">International House, CBD Nairobi</p>
                     </div>
                   </div>
 
